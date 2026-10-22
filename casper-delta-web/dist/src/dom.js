@@ -56,7 +56,12 @@ export const previewReceiveLabel = byId("preview-receive-label");
 export const previewReceive = byId("preview-receive");
 export const previewAfterLabel = byId("preview-after-label");
 export const previewAfter = byId("preview-after");
-export const approvalNote = byId("approval-note");
+export const previewWrapRow = byId("preview-wrap-row");
+export const previewWrap = byId("preview-wrap");
+export const stepsNote = byId("steps-note");
+export const stepsTitle = byId("steps-title");
+export const stepsText = byId("steps-text");
+export const unlimitedApprovalRow = byId("unlimited-approval-row");
 export const unlimitedApprovalCheckbox = byId("unlimited-approval");
 export const tradeSubmitBtn = byId("trade-submit");
 // Wallet tools (faucet or wrap/unwrap)

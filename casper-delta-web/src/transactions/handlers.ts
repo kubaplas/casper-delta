@@ -12,6 +12,14 @@ export function setRefreshFunction(fn: () => Promise<void>): void {
     refreshAllData = fn;
 }
 
+// Called once a transaction has finished and its UI is cleaned up; `true` only on success.
+// Lets the trade panel continue a multi-step trade (wrap -> approve -> open).
+let onTransactionOutcome: ((succeeded: boolean) => void) | null = null;
+
+export function setTransactionOutcomeHandler(fn: (succeeded: boolean) => void): void {
+    onTransactionOutcome = fn;
+}
+
 // ---------- Transaction Outcome Handlers ----------
 
 /**
@@ -57,7 +65,11 @@ export async function onTransactionSuccessFromCsprClick(data: TransactionResult)
     enableTransactionButtons();
 
     // Hide progress after a delay
-    setTimeout(cleanup, 500);
+    // Clean up first, so a follow-up transaction's popup isn't closed by this timer.
+    setTimeout(() => {
+        cleanup();
+        onTransactionOutcome?.(true);
+    }, 500);
 }
 
 /**
@@ -166,6 +178,7 @@ export async function onTransactionFailureFromCsprClick(data: TransactionResult)
 
     // Hide progress after a delay
     setTimeout(cleanup, 500);
+    onTransactionOutcome?.(false);
 }
 
 /**
@@ -204,6 +217,7 @@ export function onTransactionExpired(): void {
 
     // Hide progress after a delay
     setTimeout(cleanup, 500);
+    onTransactionOutcome?.(false);
 }
 
 /**
@@ -224,6 +238,7 @@ export function onTransactionCancelled(): void {
     setCurrentTransaction(null);
     // Hide progress after a delay
     setTimeout(cleanup, 500);
+    onTransactionOutcome?.(false);
 }
 
 /**
@@ -231,6 +246,7 @@ export function onTransactionCancelled(): void {
  */
 export function onTransactionSentFailure(error: any, message: string): void {
     abandonTransaction();
+    onTransactionOutcome?.(false);
     hideTransactionPopup();
     enableTransactionButtons();
     console.error(`[tx] ${message}:`, {

@@ -238,6 +238,8 @@ export async function refreshCsprBalance() {
         const csprBalanceU256 = new U256(balance.toString());
         setCsprBalance(csprBalanceU256);
         dom.csprBalanceSpan.textContent = formatDisplay(csprBalanceU256);
+        // The trade panel can spend spare CSPR (wrapped first), so its limits depend on this.
+        renderTradePanel();
     }
     catch (e) {
         console.error("Failed to fetch CSPR balance:", e);

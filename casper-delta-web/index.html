@@ -136,6 +136,10 @@
 
           <dl id="trade-preview" aria-live="polite"
             class="mb-4 space-y-2 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-950/60">
+            <div id="preview-wrap-row" class="flex justify-between gap-3" hidden>
+              <dt class="text-slate-500 dark:text-slate-400">Wrapped from CSPR</dt>
+              <dd id="preview-wrap" class="tabular-nums">—</dd>
+            </div>
             <div class="flex justify-between gap-3">
               <dt class="text-slate-500 dark:text-slate-400">Fee (<span id="preview-fee-pct">0.5%</span>)</dt>
               <dd id="preview-fee" class="tabular-nums">—</dd>
@@ -150,10 +154,11 @@
             </div>
           </dl>
 
-          <div id="approval-note" class="mb-4 hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
-            <p class="font-medium">Approval needed first</p>
-            <p class="mt-1">You'll sign two transactions: one to let the market use your WCSPR, then the trade itself.</p>
-            <label class="mt-2 flex items-center gap-2">
+          <!-- Shown when the trade needs extra transactions first (wrap CSPR, approve the market). -->
+          <div id="steps-note" class="mb-4 hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+            <p id="steps-title" class="font-medium">Approval needed first</p>
+            <p id="steps-text" class="mt-1"></p>
+            <label id="unlimited-approval-row" class="mt-2 flex items-center gap-2">
               <input id="unlimited-approval" type="checkbox" class="h-4 w-4 accent-orange-600" />
               <span>Approve unlimited, so future trades skip this step</span>
             </label>

@@ -1,19 +1,19 @@
-import { setGas, U256, Address } from "casper-delta-wasm-client";
-import { DEFAULT_GAS_AMOUNT, CONTRACT_ADDRESSES } from "../config.js";
+import { setGas, U256, U512, Address } from "casper-delta-wasm-client";
+import { DEFAULT_GAS_AMOUNT, CONTRACT_ADDRESSES, isProductionMode } from "../config.js";
 import * as dom from "../dom.js";
 import { showError } from "../ui/modals.js";
 import { sanitizeNumericInput } from "../ui/utils.js";
 import { formatDisplay, formatWcspr, formatInputAmount, parseAmountToBigInt } from "../ui/formatters.js";
 import { showTransactionPopup, disableTransactionButtons, currentTransaction } from "../transactions/monitor.js";
-import { onTransactionSentFailure } from "../transactions/handlers.js";
+import { onTransactionSentFailure, setTransactionOutcomeHandler } from "../transactions/handlers.js";
 import { transactionPreCheck } from "./operations.js";
 import { connect } from "../wallet/connection.js";
-import { connected, market, wcspr, consolidatedData, marketState } from "../data/state.js";
+import { connected, market, wcspr, consolidatedData, marketState, csprBalance } from "../data/state.js";
 import { beginTransaction } from "../data/txHistory.js";
 
 // ---------- Trade Panel ----------
 // One panel for all four trades (open/close x long/short). The submit button always shows the
-// next step: sign in, approve the market, or the trade itself.
+// next step: sign in, wrap missing CSPR, approve the market, or the trade itself.
 
 type Side = "long" | "short";
 type Mode = "open" | "close";
@@ -21,21 +21,37 @@ type Mode = "open" | "close";
 type Action =
     | { kind: "sign-in" }
     | { kind: "disabled"; label: string }
+    | { kind: "wrap"; amount: bigint; plan: OpenPlan }
     | { kind: "approve"; amount: bigint }
     | { kind: "open"; amount: bigint }
     | { kind: "close"; tokens: bigint };
 
 interface SideAccount {
     wcspr: bigint;
+    /** Native CSPR in the main purse (motes); 0 until loaded. */
+    cspr: bigint;
     allowance: bigint;
     tokens: bigint;
     value: bigint;
+}
+
+/** The transactions needed to open a position of a given size. */
+interface OpenPlan {
+    /** CSPR to wrap into WCSPR first (0 when the WCSPR balance covers it). */
+    wrap: bigint;
+    approve: boolean;
+    /** Number of transactions to sign, including the trade itself. */
+    transactions: number;
 }
 
 const UNLIMITED_APPROVAL = 2n ** 128n - 1n;
 const UNLIMITED_APPROVAL_KEY = "casper-delta-unlimited-approval";
 // The market charges amount / fee; 200 means 0.5%.
 const DEFAULT_FEE_DIVISOR = 200n;
+// Network fee paid per transaction (testnet/mainnet charge the full payment amount).
+const TX_FEE = DEFAULT_GAS_AMOUNT;
+// CSPR kept in the wallet when wrapping, to pay for closing the position and unwrapping later.
+const EXIT_RESERVE = 10_000_000_000n; // 10 CSPR
 
 const SIDE_HINTS: Record<Side, string> = {
     long: "Profit when the CSPR price goes up.",
@@ -48,6 +64,10 @@ let mode: Mode = "open";
 // balance instead of a rounded WCSPR value converted back to tokens.
 let closeTokensOverride: bigint | null = null;
 let activePct: number | null = null;
+// A multi-step open (wrap -> approve -> open) in progress. After each step succeeds, the next
+// one is started automatically, as long as the user hasn't changed the trade in the meantime.
+let flow: { side: Side; amount: bigint; lastStep: Action["kind"]; startedAt: number } | null = null;
+const FLOW_TIMEOUT_MS = 10 * 60 * 1000;
 // Why account data couldn't be loaded (e.g. stale price feed); shown on the button instead of "Loading…".
 let accountUnavailableReason: string | null = null;
 
@@ -65,6 +85,7 @@ function sideAccount(): SideAccount | null {
     const isLong = side === "long";
     return {
         wcspr: data.wcspr_balance.toBigInt(),
+        cspr: csprBalance?.toBigInt() ?? 0n,
         allowance: data.market_allowance.toBigInt(),
         tokens: (isLong ? data.long_token_balance : data.short_token_balance).toBigInt(),
         value: (isLong ? data.long_position_value : data.short_position_value).toBigInt(),
@@ -85,6 +106,31 @@ function feeDivisor(): bigint {
 
 function enteredAmount(): bigint | null {
     return parseAmountToBigInt(dom.tradeAmountInput.value);
+}
+
+/** Wrapping is only possible with the real wrapped token (production mode), not the faucet token. */
+function canWrap(): boolean {
+    return isProductionMode() && "deposit" in wcspr;
+}
+
+/**
+ * Largest position that can be opened: WCSPR plus whatever CSPR can be wrapped after paying
+ * the fees for wrap, approve and open, and keeping EXIT_RESERVE for closing later.
+ */
+function maxOpenAmount(account: SideAccount): bigint {
+    if (!canWrap()) return account.wcspr;
+    // Fees for wrap + open; an approval adds one more unless the allowance already covers the total.
+    const spareWithoutApproval = account.cspr - 2n * TX_FEE - EXIT_RESERVE;
+    const spare = account.allowance >= account.wcspr + spareWithoutApproval
+        ? spareWithoutApproval
+        : spareWithoutApproval - TX_FEE;
+    return spare > 0n ? account.wcspr + spare : account.wcspr;
+}
+
+function openPlan(account: SideAccount, amount: bigint): OpenPlan {
+    const wrap = amount > account.wcspr ? amount - account.wcspr : 0n;
+    const approve = amount > account.allowance;
+    return { wrap, approve, transactions: 1 + (wrap > 0n ? 1 : 0) + (approve ? 1 : 0) };
 }
 
 function tokensToClose(account: SideAccount, wcsprValue: bigint): bigint {
@@ -118,8 +164,12 @@ function resolveAction(): Action {
     }
 
     if (!amount) return { kind: "disabled", label: "Enter an amount" };
-    if (amount > account.wcspr) return { kind: "disabled", label: "Not enough WCSPR" };
-    if (amount > account.allowance) return { kind: "approve", amount };
+    if (amount > maxOpenAmount(account)) {
+        return { kind: "disabled", label: canWrap() ? "Not enough WCSPR + CSPR" : "Not enough WCSPR" };
+    }
+    const plan = openPlan(account, amount);
+    if (plan.wrap > 0n) return { kind: "wrap", amount: plan.wrap, plan };
+    if (plan.approve) return { kind: "approve", amount };
     return { kind: "open", amount };
 }
 
@@ -134,6 +184,10 @@ function renderPreview(account: SideAccount | null): void {
     const tokenSymbol = side.toUpperCase();
 
     dom.previewReceiveLabel.textContent = mode === "open" ? "You get (est.)" : "You receive (est.)";
+
+    const wrap = mode === "open" && amount && account && amount > account.wcspr ? amount - account.wcspr : 0n;
+    dom.previewWrapRow.hidden = wrap === 0n;
+    dom.previewWrap.textContent = `${formatDisplay(wrap)} CSPR`;
     dom.previewAfterLabel.textContent = `${capitalize(side)} position after`;
 
     if (!amount || !pool) {
@@ -185,6 +239,11 @@ function renderSubmit(action: Action): void {
             btn.classList.add(sideClass);
             btn.disabled = true;
             break;
+        case "wrap":
+            btn.textContent = `Wrap ${formatDisplay(action.amount)} CSPR`;
+            btn.classList.add("btn-primary");
+            btn.disabled = false;
+            break;
         case "approve":
             btn.textContent = dom.unlimitedApprovalCheckbox.checked
                 ? "Approve WCSPR"
@@ -203,7 +262,38 @@ function renderSubmit(action: Action): void {
             btn.disabled = false;
             break;
     }
-    dom.approvalNote.classList.toggle("hidden", action.kind !== "approve");
+    renderStepsNote(action);
+}
+
+/**
+ * Explain the extra transactions when the trade can't be sent in one go.
+ */
+function renderStepsNote(action: Action): void {
+    const showNote = action.kind === "wrap" || action.kind === "approve";
+    dom.stepsNote.classList.toggle("hidden", !showNote);
+    if (!showNote) return;
+
+    const approveNext = action.kind === "approve" || (action.kind === "wrap" && action.plan.approve);
+    dom.unlimitedApprovalRow.hidden = !approveNext;
+
+    if (action.kind === "approve") {
+        dom.stepsTitle.textContent = "Approval needed first";
+        dom.stepsText.textContent = "You'll sign two transactions: one to let the market use your WCSPR, then the trade itself.";
+        return;
+    }
+
+    const { plan } = action;
+    const steps = [`wrap ${formatDisplay(plan.wrap)} CSPR into WCSPR`];
+    if (plan.approve) steps.push("approve the market to use your WCSPR");
+    steps.push(`open the ${side} position`);
+    const list = steps.length === 2 ? steps.join(", then ") : `${steps.slice(0, -1).join(", ")}, then ${steps[steps.length - 1]}`;
+    const fees = formatDisplay(TX_FEE * BigInt(plan.transactions));
+
+    dom.stepsTitle.textContent = `Not enough WCSPR: ${plan.transactions} transactions needed`;
+    dom.stepsText.textContent =
+        `Steps: ${list}. Each one starts automatically when the previous one confirms; ` +
+        `your wallet asks you to sign each. Network fees are about ${fees} CSPR, ` +
+        `and at least ${formatDisplay(EXIT_RESERVE)} CSPR stays in your wallet for closing the position and unwrapping later.`;
 }
 
 /**
@@ -217,12 +307,20 @@ export function renderTradePanel(): void {
     dom.sideHint.textContent = SIDE_HINTS[side];
 
     const account = sideAccount();
-    dom.tradeAvailableLabel.textContent = mode === "open" ? "Balance" : `${capitalize(side)} position`;
+    const maxOpen = account ? maxOpenAmount(account) : 0n;
+    const includesCspr = !!account && maxOpen > account.wcspr;
+    dom.tradeAvailableLabel.textContent = mode === "close"
+        ? `${capitalize(side)} position`
+        : includesCspr ? "Available" : "Balance";
     dom.tradeAvailableValue.textContent = account
-        ? formatWcspr(mode === "open" ? account.wcspr : account.value)
+        ? formatWcspr(mode === "open" ? maxOpen : account.value)
         : "—";
+    dom.tradeAvailableBtn.title = mode === "open" && account && includesCspr
+        ? `${formatWcspr(account.wcspr)} + ${formatDisplay(maxOpen - account.wcspr)} CSPR that can be wrapped ` +
+          `(keeps ${formatDisplay(EXIT_RESERVE)} CSPR for closing later, plus network fees)`
+        : "Use maximum";
 
-    const hasMax = !!account && (mode === "open" ? account.wcspr > 0n : account.tokens > 0n);
+    const hasMax = !!account && (mode === "open" ? maxOpen > 0n : account.tokens > 0n);
     dom.tradeAvailableBtn.disabled = !hasMax;
     dom.tradeChips.forEach(chip => {
         chip.disabled = !hasMax;
@@ -236,6 +334,7 @@ export function renderTradePanel(): void {
 // ---------- User input ----------
 
 function clearAmount(): void {
+    flow = null;
     dom.tradeAmountInput.value = "";
     closeTokensOverride = null;
     activePct = null;
@@ -258,11 +357,12 @@ function setMode(next: Mode): void {
 function applyPercentage(pct: number): void {
     const account = sideAccount();
     if (!account) return;
+    flow = null;
     const scale = (x: bigint) => (x * BigInt(pct)) / 100n;
 
     if (mode === "open") {
         closeTokensOverride = null;
-        dom.tradeAmountInput.value = formatInputAmount(scale(account.wcspr));
+        dom.tradeAmountInput.value = formatInputAmount(scale(maxOpenAmount(account)));
     } else {
         closeTokensOverride = scale(account.tokens);
         dom.tradeAmountInput.value = formatInputAmount(scale(account.value));
@@ -285,6 +385,22 @@ async function approve(amount: bigint): Promise<void> {
         await wcspr.approve(new Address(CONTRACT_ADDRESSES.market), new U256(approval.toString()));
     } catch (e: any) {
         onTransactionSentFailure(e, "Failed to approve the market");
+    }
+}
+
+async function wrapForTrade(amount: bigint): Promise<void> {
+    if (!transactionPreCheck("Please sign in to trade")) return;
+    if (!("deposit" in wcspr)) return;
+
+    beginTransaction({ kind: "wrap", amount: `${formatDisplay(amount)} CSPR` });
+    showTransactionPopup("Wrap CSPR");
+    disableTransactionButtons();
+    try {
+        setGas(DEFAULT_GAS_AMOUNT);
+        // The amount stays in the input: once the wrap lands, the button moves on to the next step.
+        await wcspr.deposit(new U512(amount.toString()));
+    } catch (e: any) {
+        onTransactionSentFailure(e, "Failed to wrap CSPR");
     }
 }
 
@@ -324,6 +440,37 @@ async function closePosition(tokens: bigint): Promise<void> {
 
 async function submit(): Promise<void> {
     const action = resolveAction();
+    // Wrap and approve are only steps towards opening; remember the trade so it can continue.
+    const amount = enteredAmount();
+    flow = (action.kind === "wrap" || action.kind === "approve") && amount
+        ? { side, amount, lastStep: action.kind, startedAt: Date.now() }
+        : null;
+    return runAction(action);
+}
+
+/**
+ * Called after every transaction. If it was a successful step of a multi-step open,
+ * start the next step; otherwise stop the sequence.
+ */
+function continueFlow(succeeded: boolean): void {
+    const current = flow;
+    flow = null;
+    if (!current || !succeeded) return;
+    if (Date.now() - current.startedAt > FLOW_TIMEOUT_MS) return;
+    if (mode !== "open" || side !== current.side || enteredAmount() !== current.amount) return;
+
+    const next = resolveAction();
+    const isStep = next.kind === "wrap" || next.kind === "approve" || next.kind === "open";
+    // Never repeat the step that just ran (e.g. balances not refreshed yet would ask to wrap again).
+    if (!isStep || next.kind === current.lastStep) return;
+
+    if (next.kind !== "open") {
+        flow = { ...current, lastStep: next.kind };
+    }
+    runAction(next);
+}
+
+async function runAction(action: Action): Promise<void> {
     switch (action.kind) {
         case "sign-in":
             try {
@@ -332,6 +479,8 @@ async function submit(): Promise<void> {
                 showError(`Sign in failed: ${e?.message || e}`);
             }
             return;
+        case "wrap":
+            return wrapForTrade(action.amount);
         case "approve":
             return approve(action.amount);
         case "open":
@@ -357,6 +506,7 @@ export function initTradePanel(): void {
 
     dom.tradeAmountInput.addEventListener("input", (e) => {
         sanitizeNumericInput(e);
+        flow = null;
         closeTokensOverride = null;
         activePct = null;
         renderTradePanel();
@@ -374,6 +524,7 @@ export function initTradePanel(): void {
     });
 
     dom.tradeSubmitBtn.addEventListener("click", submit);
+    setTransactionOutcomeHandler(continueFlow);
 
     renderTradePanel();
 }

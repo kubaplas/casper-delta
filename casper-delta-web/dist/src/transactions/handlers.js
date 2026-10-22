@@ -8,6 +8,12 @@ let refreshAllData;
 export function setRefreshFunction(fn) {
     refreshAllData = fn;
 }
+// Called once a transaction has finished and its UI is cleaned up; `true` only on success.
+// Lets the trade panel continue a multi-step trade (wrap -> approve -> open).
+let onTransactionOutcome = null;
+export function setTransactionOutcomeHandler(fn) {
+    onTransactionOutcome = fn;
+}
 // ---------- Transaction Outcome Handlers ----------
 /**
  * Handle successful transaction from CSPR.click
@@ -48,7 +54,11 @@ export async function onTransactionSuccessFromCsprClick(data) {
     // Re-enable buttons after data refresh
     enableTransactionButtons();
     // Hide progress after a delay
-    setTimeout(cleanup, 500);
+    // Clean up first, so a follow-up transaction's popup isn't closed by this timer.
+    setTimeout(() => {
+        cleanup();
+        onTransactionOutcome?.(true);
+    }, 500);
 }
 /**
  * Handle failed transaction from CSPR.click
@@ -149,6 +159,7 @@ export async function onTransactionFailureFromCsprClick(data) {
     enableTransactionButtons();
     // Hide progress after a delay
     setTimeout(cleanup, 500);
+    onTransactionOutcome?.(false);
 }
 /**
  * Helper method to determine if we should refresh data on failure
@@ -182,6 +193,7 @@ export function onTransactionExpired() {
     showError("Transaction expired. The transaction's time-to-live (TTL) elapsed before execution.");
     // Hide progress after a delay
     setTimeout(cleanup, 500);
+    onTransactionOutcome?.(false);
 }
 /**
  * Handle cancelled transaction
@@ -200,12 +212,14 @@ export function onTransactionCancelled() {
     setCurrentTransaction(null);
     // Hide progress after a delay
     setTimeout(cleanup, 500);
+    onTransactionOutcome?.(false);
 }
 /**
  * Handle pre-submission transaction failure
  */
 export function onTransactionSentFailure(error, message) {
     abandonTransaction();
+    onTransactionOutcome?.(false);
     hideTransactionPopup();
     enableTransactionButtons();
     console.error(`[tx] ${message}:`, {

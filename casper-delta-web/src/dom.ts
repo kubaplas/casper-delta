@@ -63,7 +63,12 @@ export const previewReceiveLabel = byId<HTMLElement>("preview-receive-label");
 export const previewReceive = byId<HTMLElement>("preview-receive");
 export const previewAfterLabel = byId<HTMLElement>("preview-after-label");
 export const previewAfter = byId<HTMLElement>("preview-after");
-export const approvalNote = byId<HTMLDivElement>("approval-note");
+export const previewWrapRow = byId<HTMLDivElement>("preview-wrap-row");
+export const previewWrap = byId<HTMLElement>("preview-wrap");
+export const stepsNote = byId<HTMLDivElement>("steps-note");
+export const stepsTitle = byId<HTMLParagraphElement>("steps-title");
+export const stepsText = byId<HTMLParagraphElement>("steps-text");
+export const unlimitedApprovalRow = byId<HTMLLabelElement>("unlimited-approval-row");
 export const unlimitedApprovalCheckbox = byId<HTMLInputElement>("unlimited-approval");
 export const tradeSubmitBtn = byId<HTMLButtonElement>("trade-submit");
 
