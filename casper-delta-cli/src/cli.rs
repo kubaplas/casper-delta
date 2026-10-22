@@ -118,6 +118,8 @@ impl DeployScript for ContractsDeployScript {
             fee_collector: env.get_account(0),
         };
 
+        // `load_or_deploy_with_cfg` resets gas to 0 after each deploy.
+        env.set_gas(50_000_000_000);
         market.set_config(cfg.clone());
 
         Ok(())
