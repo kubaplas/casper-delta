@@ -21,15 +21,6 @@ module.exports = {
                 CSPR_CLICK_APP_NAME: process.env.CSPR_CLICK_APP_NAME,
                 CSPR_CLICK_APP_ID: process.env.CSPR_CLICK_APP_ID
             }
-        },
-        {
-            name: "casper-delta-collector",
-            script: "cargo",
-            args: "run -p casper-delta-collector",
-            cwd: __dirname,
-            env: {
-                NODE_ENV: process.env.NODE_ENV || "production"
-            }
         }
     ]
 };

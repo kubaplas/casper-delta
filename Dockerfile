@@ -38,14 +38,12 @@ COPY Cargo.toml Cargo.lock rust-toolchain Odra.toml ./
 COPY casper-delta-contracts/Cargo.toml casper-delta-contracts/
 COPY casper-delta-cli/Cargo.toml casper-delta-cli/
 COPY casper_delta_client/Cargo.toml casper_delta_client/
-COPY casper-delta-collector/Cargo.toml casper-delta-collector/
 
 # Create dummy source files to build dependencies
-RUN mkdir -p casper-delta-contracts/src casper-delta-cli/src casper_delta_client/src casper-delta-collector/src \
+RUN mkdir -p casper-delta-contracts/src casper-delta-cli/src casper_delta_client/src \
     && echo "fn main() {}" > casper-delta-contracts/src/lib.rs \
     && echo "fn main() {}" > casper-delta-cli/src/lib.rs \
-    && echo "fn main() {}" > casper_delta_client/src/lib.rs \
-    && echo "fn main() {}" > casper-delta-collector/src/main.rs
+    && echo "fn main() {}" > casper_delta_client/src/lib.rs
 
 # Copy actual source code
 COPY . .
