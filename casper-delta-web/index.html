@@ -5,17 +5,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Casper Delta - Trading Platform</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Apply the saved or system theme before first paint to avoid a light/dark flash. -->
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-    }
+    (function () {
+      try {
+        var saved = localStorage.getItem('casper-delta-theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) { }
+    })();
   </script>
+  <link rel="stylesheet" href="dist/styles.css" />
   <script type="importmap">
     {
         "imports": {
-            "casper-delta-wasm-client": "./node_modules/casper-delta-wasm-client/casper_delta_wasm_client.js",
-            "lightweight-charts": "./node_modules/lightweight-charts/dist/lightweight-charts.standalone.production.mjs"
+            "casper-delta-wasm-client": "./node_modules/casper-delta-wasm-client/casper_delta_wasm_client.js"
         }
     }
   </script>
@@ -26,631 +30,366 @@
   <link rel="manifest" href="/site.webmanifest" />
 </head>
 
-<body
-  class="bg-gradient-to-br from-orange-50 to-amber-100 dark:from-slate-950 dark:to-slate-900 min-h-screen transition-colors duration-300">
+<body>
   <div id="csprclick-ui"></div>
   <!-- CSPR.click SDK - must load after #csprclick-ui exists but before main.js -->
   <script src="cspr-click.js"></script>
   <script src="https://cdn.cspr.click/ui/v1.13.1/csprclick-client-1.13.1.js"></script>
-  <div
-    class="bg-orange-50/90 dark:bg-slate-900/90 backdrop-blur-md rounded-none shadow-none border-none p-4 sm:p-6 sm:rounded-2xl sm:shadow-xl sm:border sm:border-orange-200 dark:border-slate-800 sm:max-w-6xl sm:mx-auto transition-colors duration-300">
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
-      <div class="flex items-center gap-3">
-        <img src="logo.png" alt="Casper Delta" class="h-10 sm:h-12 w-auto" />
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-orange-800 dark:text-slate-100 leading-tight">Casper Delta</h1>
-          <p class="text-orange-700 dark:text-amber-500 text-[10px] sm:text-xs uppercase tracking-wider font-semibold">
-            Long/Short Trading Platform</p>
+
+  <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
+    <header class="mb-6 flex items-center justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-3">
+        <img src="logo.png" alt="" class="h-10 w-auto shrink-0" />
+        <div class="min-w-0">
+          <h1 class="truncate text-xl font-bold leading-tight">Casper Delta</h1>
+          <p class="hidden truncate text-sm text-slate-500 sm:block dark:text-slate-400">Go long or short on CSPR</p>
         </div>
       </div>
-      <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-        <!-- Theme Toggle -->
-        <button id="theme-toggle"
-          class="p-2 rounded-lg border border-orange-200 dark:border-slate-700 hover:bg-orange-100 dark:hover:bg-slate-800 text-orange-600 dark:text-amber-400 transition-all duration-200 focus:outline-none"
-          title="Toggle Theme">
-          <svg class="w-5 h-5 block dark:hidden" fill="currentColor" viewBox="0 0 20 20">
+      <div class="flex shrink-0 items-center gap-2">
+        <button id="theme-toggle" type="button" class="icon-btn" aria-label="Toggle dark mode">
+          <svg class="h-5 w-5 dark:hidden" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path
-              d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z">
-            </path>
+              d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" />
           </svg>
-          <svg class="w-5 h-5 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+          <svg class="hidden h-5 w-5 dark:block" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
           </svg>
         </button>
-        <button id="connect-btn"
-          class="px-4 sm:px-6 py-2 sm:py-3 rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 dark:from-orange-600 dark:to-orange-700 text-white font-medium shadow-lg hover:shadow-xl transition-all duration-200 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Sign In</button>
+        <button id="connect-btn" type="button" class="btn btn-primary" disabled>Sign in</button>
         <div class="relative hidden" id="disconnect-section">
-          <button id="address-dropdown-btn"
-            class="flex items-center gap-2 px-3 py-2 rounded-lg border border-orange-300 hover:bg-orange-50 text-orange-700 text-xs sm:text-sm transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2">
-            <span id="address" class="text-orange-700 font-mono"></span>
-            <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+          <button id="address-dropdown-btn" type="button" class="btn btn-secondary font-mono" aria-haspopup="menu"
+            aria-expanded="false" aria-controls="address-dropdown-menu">
+            <span id="address"></span>
+            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
             </svg>
           </button>
-          <div id="address-dropdown-menu"
-            class="absolute right-0 mt-2 w-48 bg-white border border-orange-200 rounded-lg shadow-lg z-10 hidden">
-            <button id="switch-account-btn"
-              class="w-full px-4 py-2 text-left text-sm text-orange-700 hover:bg-orange-50 flex items-center gap-2 transition-colors duration-200 focus:outline-none focus:bg-orange-50">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div id="address-dropdown-menu" role="menu"
+            class="absolute right-0 z-20 mt-2 hidden w-48 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
+            <button id="switch-account-btn" type="button" role="menuitem"
+              class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                  d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
               </svg>
-              Switch Account
+              Switch account
             </button>
-            <button id="disconnect-btn"
-              class="w-full px-4 py-2 text-left text-sm text-orange-700 hover:bg-orange-50 flex items-center gap-2 transition-colors duration-200 focus:outline-none focus:bg-orange-50">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button id="disconnect-btn" type="button" role="menuitem"
+              class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
-              Sign Out
+              Sign out
             </button>
           </div>
         </div>
       </div>
     </header>
 
+    <main class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <!-- Trade column: first on mobile so the main action is reachable without scrolling. -->
+      <aside class="space-y-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1">
+        <section class="card" aria-labelledby="trade-title">
+          <h2 id="trade-title" class="card-title mb-4">Trade</h2>
 
-    <!-- Market Overview & Portfolio -->
-    <section class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
-      <!-- Market Price -->
-      <div
-        class="lg:col-span-1 bg-gradient-to-br from-amber-50 to-orange-100 dark:from-slate-800 dark:to-slate-900 p-6 rounded-xl border border-amber-200 dark:border-slate-700 shadow-sm transition-colors duration-300">
-        <div class="text-sm text-amber-700 dark:text-amber-500 font-medium mb-2">WCSPR Price</div>
-        <div id="current-price" class="text-3xl font-bold text-amber-800 dark:text-slate-100">—</div>
-        <div id="price-loader" class="text-sm text-amber-600 dark:text-amber-400 hidden">Loading...</div>
-      </div>
-
-      <!-- Account & Market Overview -->
-      <div
-        class="lg:col-span-3 bg-gradient-to-br from-orange-50 to-amber-50 dark:from-slate-800/50 dark:to-slate-900/50 p-6 rounded-xl border border-orange-200 dark:border-slate-700 shadow-sm transition-colors duration-300">
-        <div class="text-sm text-orange-700 dark:text-slate-300 font-medium mb-4">Account Overview</div>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <div class="text-xs text-amber-600 dark:text-amber-500 mb-2">WCSPR Token</div>
-            <div id="wcspr-balance" class="text-lg font-bold text-amber-800 dark:text-slate-100">—</div>
-            <div id="wcspr-balance-loader" class="text-xs text-amber-500 hidden">Loading...</div>
-          </div>
-          <div>
-            <div class="text-xs text-green-600 dark:text-green-500 mb-2">Long Position</div>
-            <div id="long-token-balance-portfolio" class="text-lg font-bold text-green-700 dark:text-green-400">—</div>
-            <div id="long-position-loader" class="text-xs text-green-500 hidden">Loading...</div>
-          </div>
-          <div>
-            <div class="text-xs text-red-600 dark:text-red-500 mb-2">Short Position</div>
-            <div id="short-token-balance-portfolio" class="text-lg font-bold text-red-700 dark:text-red-400">—</div>
-            <div id="short-position-loader" class="text-xs text-red-500 hidden">Loading...</div>
-          </div>
-          <div>
-            <div class="text-xs text-orange-600 dark:text-amber-600 mb-2">Your Total Value</div>
-            <div id="total-position-value" class="text-lg font-bold text-orange-700 dark:text-slate-100">—</div>
-            <div id="total-position-loader" class="text-xs text-orange-500 hidden">Loading...</div>
-          </div>
-          <div>
-            <div class="text-xs text-purple-600 dark:text-purple-400 mb-2">Allowed WCSPR</div>
-            <div id="market-allowance-overview" class="text-lg font-bold text-purple-700 dark:text-purple-400">—</div>
-            <div id="market-allowance-overview-loader" class="text-xs text-purple-500 hidden">Loading...</div>
-          </div>
-          <div>
-            <div class="text-xs text-green-700 dark:text-green-500 mb-2">Long Liquidity</div>
-            <div id="long-liquidity" class="text-lg font-semibold text-green-600 dark:text-green-400">—</div>
-            <div id="long-liquidity-loader" class="text-xs text-orange-400 hidden">Loading...</div>
-          </div>
-          <div>
-            <div class="text-xs text-red-700 dark:text-red-500 mb-2">Short Liquidity</div>
-            <div id="short-liquidity" class="text-lg font-semibold text-red-600 dark:text-red-400">—</div>
-            <div id="short-liquidity-loader" class="text-xs text-orange-400 hidden">Loading...</div>
-          </div>
-          <div>
-            <div class="text-xs text-blue-700 dark:text-blue-400 mb-2">Total Market Value</div>
-            <div id="total-market-value" class="text-lg font-semibold text-blue-600 dark:text-slate-100">—</div>
-            <div id="total-market-value-loader" class="text-xs text-orange-400 hidden">Loading...</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-
-    <!-- Show Trading Info Button (shown when trading info is dismissed) -->
-    <section id="show-trading-info-section" class="mb-6 hidden">
-      <button id="show-trading-info"
-        class="text-sm text-orange-600 hover:text-orange-800 underline transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 rounded">
-        ℹ️ Show trading guide
-      </button>
-    </section>
-
-    <!-- Trading Info -->
-    <section id="trading-info-section"
-      class="bg-orange-50 dark:bg-slate-900/50 border border-orange-200 dark:border-slate-800 rounded-lg p-4 mb-6 hidden shadow-sm transition-colors duration-300">
-      <div class="flex items-start justify-between">
-        <div class="flex items-start space-x-3 flex-1">
-          <div class="text-orange-600 dark:text-amber-500 mt-0.5">ℹ️</div>
-          <div class="text-sm text-orange-800 dark:text-slate-200">
-            <div class="font-medium mb-2 dark:text-amber-400">How Trading Works:</div>
-            <div class="space-y-2 text-orange-700 dark:text-slate-300">
-              <div id="guide-faucet" style="display: none;">• <strong>Faucet:</strong> Get testnet WCSPR using the <span
-                  class="italic">Use WCSPR faucet</span> button</div>
-              <div id="guide-wrap" style="display: none;">• <strong>Wrap:</strong> Convert CSPR to WCSPR using the <span
-                  class="italic">Wrap</span> tool in Market Tools</div>
-              <div>• <strong>Approve:</strong> Authorize the market to use your WCSPR using the <span
-                  class="italic">Approve</span> button</div>
-              <div>• <strong>Open Long:</strong> Profit by going long when you expect the WCSPR price to rise</div>
-              <div>• <strong>Open Short:</strong> Profit by going short when you expect the WCSPR price to fall</div>
-              <div>• <strong>Close Positions:</strong> Exit your positions at any time to reclaim your WCSPR</div>
-              <div class="text-[10px] opacity-75 mt-2 border-t border-orange-200 dark:border-slate-800 pt-2 italic">
-                A 0.5% fee applies to all market deposits and withdrawals.
-              </div>
-            </div>
-          </div>
-        </div>
-        <button id="close-trading-info"
-          class="text-orange-400 hover:text-orange-600 dark:hover:text-slate-300 transition-colors duration-200 ml-4 p-1 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 rounded"
-          title="Close this info panel">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-    </section>
-    <!-- Trading Interface -->
-    <!-- Long and Short Positions -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-      <!-- Long Position -->
-      <div
-        class="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950/20 dark:to-slate-900 p-6 rounded-xl border border-green-200 dark:border-green-900/30 shadow-sm transition-colors duration-300">
-        <div class="flex items-center justify-between mb-6">
-          <div class="flex items-center gap-2">
-            <img src="long.png" alt="Long" class="h-6 w-auto" />
-            <h3 class="text-lg font-bold text-green-800 dark:text-green-400">Long Position</h3>
-          </div>
-        </div>
-
-        <!-- Open Long Form -->
-        <div
-          class="bg-white dark:bg-slate-800 p-4 rounded-lg border border-green-200 dark:border-slate-700 mb-4 shadow-sm transition-colors duration-300">
-          <div class="text-sm font-medium text-green-800 dark:text-green-400 mb-4">💰 Open Long Position</div>
-          <div
-            class="mb-4 p-3 bg-green-50 dark:bg-green-900/30 rounded border border-green-200 dark:border-green-800/50">
-            <div class="text-xs text-green-600 dark:text-green-500 mb-2">Available WCSPR (balance & allowance)</div>
-            <div id="wcspr-balance-long"
-              class="text-sm font-semibold text-green-700 dark:text-green-400 cursor-pointer hover:text-green-800 dark:hover:text-green-300 transition-colors duration-200"
-              title="Click to set amount">—</div>
-            <div id="wcspr-balance-long-loader" class="text-xs text-green-500 hidden">Loading...</div>
-          </div>
-          <div class="space-y-4">
-            <div>
-              <input id="long-open-amount" inputmode="decimal"
-                class="w-full p-3 border border-green-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-200"
-                placeholder="0.0" disabled />
-              <div class="text-xs text-green-600 dark:text-green-500 mt-2 px-1">
-                Enter WCSPR amount to go long
-              </div>
-            </div>
-            <button id="deposit-long-btn"
-              class="w-full px-4 py-3 rounded-lg bg-green-600 hover:bg-green-700 dark:bg-emerald-600/80 dark:hover:bg-emerald-500 text-white font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-              disabled>
-              Open Long Position
-            </button>
-          </div>
-        </div>
-
-        <!-- Close Long Form -->
-        <div
-          class="bg-white dark:bg-slate-800 p-4 rounded-lg border border-green-200 dark:border-slate-700 mb-4 shadow-sm transition-colors duration-300">
-          <div class="text-sm font-medium text-green-800 dark:text-green-400 mb-4">🪙 Close Long Position</div>
-          <div
-            class="mb-4 p-3 bg-green-50 dark:bg-green-900/30 rounded border border-green-200 dark:border-green-800/50">
-            <div class="text-xs text-green-600 dark:text-green-500 mb-2">Your Long Position Value</div>
-            <div id="long-position-value-display" class="text-sm font-semibold text-green-700 dark:text-green-400">—
-              WCSPR</div>
-            <div id="long-position-value-loader" class="text-xs text-green-500 hidden">Loading...</div>
-          </div>
-          <div class="space-y-4">
-            <div class="grid grid-cols-4 gap-2 mb-4">
-              <button id="long-close-25"
-                class="px-3 py-2 text-xs font-medium rounded-lg border border-green-300 dark:border-slate-700 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-                disabled>25%</button>
-              <button id="long-close-50"
-                class="px-3 py-2 text-xs font-medium rounded-lg border border-green-300 dark:border-slate-700 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-                disabled>50%</button>
-              <button id="long-close-75"
-                class="px-3 py-2 text-xs font-medium rounded-lg border border-green-300 dark:border-slate-700 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-                disabled>75%</button>
-              <button id="long-close-100"
-                class="px-3 py-2 text-xs font-medium rounded-lg border border-green-300 dark:border-slate-700 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-                disabled>100%</button>
-            </div>
-            <div>
-              <input id="long-close-amount-input" inputmode="decimal"
-                class="w-full p-3 border border-green-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-200"
-                placeholder="0.0" disabled />
-              <div class="text-xs text-green-600 dark:text-green-500 mt-2 px-1">
-                Enter WCSPR value to close (max: <span id="long-close-amount-display">—</span>)
-              </div>
-              <div id="long-close-tokens-display" class="text-xs text-slate-500 dark:text-slate-400 mt-1 px-1 hidden">
-              </div>
-            </div>
-            <button id="withdraw-long-btn"
-              class="w-full px-4 py-3 rounded-lg border-2 border-green-600 text-green-700 dark:border-emerald-600/60 dark:text-emerald-400 font-bold hover:bg-green-600 dark:hover:bg-emerald-600/20 hover:text-white transition-all transform active:scale-[0.98]"
-              disabled>
-              Close Long Position
-            </button>
-          </div>
-        </div>
-
-        <div
-          class="text-xs text-green-600 dark:text-green-500 bg-green-50 dark:bg-green-950/20 p-3 rounded border border-green-200 dark:border-green-900/30">
-          <strong>Long Position:</strong> You profit when WCSPR price goes up. Go long with WCSPR, close your position
-          when price rises.
-        </div>
-      </div>
-
-      <!-- Short Position -->
-      <div
-        class="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/20 dark:to-slate-900 p-6 rounded-xl border border-red-200 dark:border-red-900/30 shadow-sm transition-colors duration-300">
-        <div class="flex items-center justify-between mb-6">
-          <div class="flex items-center gap-2">
-            <img src="short.png" alt="Short" class="h-6 w-auto" />
-            <h3 class="text-lg font-bold text-red-800 dark:text-red-400">Short Position</h3>
-          </div>
-        </div>
-
-        <!-- Open Short Form -->
-        <div
-          class="bg-white dark:bg-slate-800 p-4 rounded-lg border border-red-200 dark:border-slate-700 mb-4 shadow-sm transition-colors duration-300">
-          <div class="text-sm font-medium text-red-800 dark:text-red-400 mb-4">💰 Open Short Position</div>
-          <div class="mb-4 p-3 bg-red-50 dark:bg-red-900/30 rounded border border-red-200 dark:border-red-800/50">
-            <div class="text-xs text-red-600 dark:text-red-500 mb-2">Available WCSPR (balance & allowance)</div>
-            <div id="wcspr-balance-short"
-              class="text-sm font-semibold text-red-700 dark:text-red-400 cursor-pointer hover:text-red-800 dark:hover:text-red-300 transition-colors duration-200"
-              title="Click to set amount">—</div>
-            <div id="wcspr-balance-short-loader" class="text-xs text-red-500 hidden">Loading...</div>
-          </div>
-          <div class="space-y-4">
-            <div>
-              <input id="short-open-amount" inputmode="decimal"
-                class="w-full p-3 border border-red-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-200"
-                placeholder="0.0" disabled />
-              <div class="text-xs text-red-600 dark:text-red-500 mt-2 px-1">
-                Enter WCSPR amount to go short
-              </div>
-            </div>
-            <button id="deposit-short-btn"
-              class="w-full px-4 py-3 rounded-lg bg-red-600 hover:bg-red-700 dark:bg-rose-600/80 dark:hover:bg-rose-500 text-white font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-              disabled>
-              Open Short Position
-            </button>
-          </div>
-        </div>
-
-        <!-- Close Short Form -->
-        <div
-          class="bg-white dark:bg-slate-800 p-4 rounded-lg border border-red-200 dark:border-slate-700 mb-4 shadow-sm transition-colors duration-300">
-          <div class="text-sm font-medium text-red-800 dark:text-red-400 mb-4">🪙 Close Short Position</div>
-          <div class="mb-4 p-3 bg-red-50 dark:bg-red-900/30 rounded border border-red-200 dark:border-red-800/50">
-            <div class="text-xs text-red-600 dark:text-red-500 mb-2">Your Short Position Value</div>
-            <div id="short-position-value-display" class="text-sm font-semibold text-red-700 dark:text-red-400">— WCSPR
-            </div>
-            <div id="short-position-value-loader" class="text-xs text-red-500 hidden">Loading...</div>
-          </div>
-          <div class="space-y-4">
-            <div class="grid grid-cols-4 gap-2 mb-4">
-              <button id="short-close-25"
-                class="px-3 py-2 text-xs font-medium rounded-lg border border-red-300 dark:border-slate-700 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                disabled>25%</button>
-              <button id="short-close-50"
-                class="px-3 py-2 text-xs font-medium rounded-lg border border-red-300 dark:border-slate-700 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                disabled>50%</button>
-              <button id="short-close-75"
-                class="px-3 py-2 text-xs font-medium rounded-lg border border-red-300 dark:border-slate-700 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                disabled>75%</button>
-              <button id="short-close-100"
-                class="px-3 py-2 text-xs font-medium rounded-lg border border-red-300 dark:border-slate-700 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                disabled>100%</button>
-            </div>
-            <div>
-              <input id="short-close-amount-input" inputmode="decimal"
-                class="w-full p-3 border border-red-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-200"
-                placeholder="0.0" disabled />
-              <div class="text-xs text-red-600 dark:text-red-500 mt-2 px-1">
-                Enter WCSPR value to close (max: <span id="short-close-amount-display">—</span>)
-              </div>
-              <div id="short-close-tokens-display" class="text-xs text-slate-500 dark:text-slate-400 mt-1 px-1 hidden">
-              </div>
-            </div>
-            <button id="withdraw-short-btn"
-              class="w-full px-4 py-3 rounded-lg border-2 border-red-600 text-red-700 dark:border-rose-600/60 dark:text-rose-400 font-bold hover:bg-red-600 dark:hover:bg-rose-600/20 hover:text-white transition-all transform active:scale-[0.98]"
-              disabled>
-              Close Short Position
-            </button>
-          </div>
-        </div>
-
-        <div
-          class="text-xs text-red-600 dark:text-red-500 bg-red-50 dark:bg-red-950/20 p-3 rounded border border-red-200 dark:border-red-900/30">
-          <strong>Short Position:</strong> You profit when WCSPR price goes down. Go short with WCSPR, close your
-          position when price falls.
-        </div>
-      </div>
-    </section>
-
-    <!-- Initialize trading info visibility immediately -->
-    <script>
-        (function () {
-          const DISMISSED_KEY = 'casper-delta-trading-info-dismissed';
-          const isDismissed = localStorage.getItem(DISMISSED_KEY) === 'true';
-
-          const tradingInfo = document.getElementById('trading-info-section');
-          const showButton = document.getElementById('show-trading-info-section');
-
-          if (isDismissed) {
-            // Keep trading info hidden, show the button
-            tradingInfo.classList.add('hidden');
-            showButton.classList.remove('hidden');
-          } else {
-            // Show trading info, hide the button
-            tradingInfo.classList.remove('hidden');
-            showButton.classList.add('hidden');
-          }
-        })();
-    </script>
-
-    <!-- Market Tools -->
-    <section class="mb-8">
-      <div
-        class="bg-gradient-to-br from-amber-50 to-orange-100 dark:from-slate-800 dark:to-slate-900 p-6 rounded-xl border border-amber-200 dark:border-slate-700 shadow-sm transition-colors duration-300">
-        <div class="flex items-center justify-between mb-6">
-          <h3 class="text-lg font-bold text-amber-800 dark:text-amber-500">⚙️ Market Tools</h3>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Token Management (Wrap/Unwrap or Faucet) -->
-          <div
-            class="bg-white dark:bg-slate-800 p-4 rounded-lg border border-amber-200 dark:border-slate-700 shadow-sm transition-colors duration-300">
-            <div class="text-sm font-medium text-amber-800 dark:text-amber-500 mb-4">🪙 Token Management</div>
-
-            <!-- Competition mode: Faucet -->
-            <div id="faucet-section" style="display: none;">
-              <div
-                class="mb-4 p-3 bg-amber-50 dark:bg-amber-900/20 rounded border border-amber-200 dark:border-amber-800/50">
-                <div class="text-xs text-amber-600 dark:text-amber-500 mb-1">Get testnet WCSPR</div>
-                <div class="text-[10px] text-amber-500 dark:text-amber-600">Available only in competition mode</div>
-              </div>
-              <button id="faucet-btn"
-                class="w-full px-4 py-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
-                disabled>
-                Use WCSPR faucet
-              </button>
-            </div>
-
-            <!-- Production mode: Wrap/Unwrap -->
-            <div id="wrap-unwrap-section" style="display: none;" class="space-y-6">
-              <!-- Wrap CSPR -->
-              <div
-                class="p-3 bg-green-50 dark:bg-green-900/20 rounded border border-green-100 dark:border-green-800/50">
-                <div class="flex justify-between items-center mb-2">
-                  <div class="text-xs font-medium text-green-700 dark:text-green-500">Wrap CSPR → WCSPR</div>
-                  <div class="text-xs text-green-600 dark:text-green-500">
-                    Balance: <span id="cspr-balance">—</span> CSPR
-                  </div>
-                </div>
-                <div class="flex gap-2">
-                  <input id="wrap-amount" inputmode="decimal"
-                    class="flex-1 p-2 text-sm border border-green-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400"
-                    placeholder="0.0" disabled />
-                  <button id="wrap-cspr-btn"
-                    class="px-4 py-2 text-sm rounded-lg bg-green-600 hover:bg-green-700 text-white font-medium transition-colors duration-200 disabled:opacity-50"
-                    disabled>Wrap</button>
-                </div>
-              </div>
-
-              <!-- Unwrap CSPR -->
-              <div class="p-3 bg-blue-50 dark:bg-blue-900/20 rounded border border-blue-100 dark:border-blue-800/50">
-                <div class="flex justify-between items-center mb-2">
-                  <div class="text-xs font-medium text-blue-700 dark:text-blue-500">Unwrap WCSPR → CSPR</div>
-                  <div class="text-xs text-blue-600 dark:text-blue-500">
-                    Balance: <span id="wcspr-balance-unwrap">—</span> WCSPR
-                  </div>
-                </div>
-                <div class="flex gap-2">
-                  <input id="unwrap-amount" inputmode="decimal"
-                    class="flex-1 p-2 text-sm border border-blue-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400"
-                    placeholder="0.0" disabled />
-                  <button id="unwrap-max-btn"
-                    class="px-3 py-2 text-sm rounded-lg border border-blue-600 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-medium transition-colors duration-200 disabled:opacity-50"
-                    disabled>MAX</button>
-                  <button id="unwrap-cspr-btn"
-                    class="px-4 py-2 text-sm rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors duration-200 disabled:opacity-50"
-                    disabled>Unwrap</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Market Controls -->
-          <div
-            class="bg-white dark:bg-slate-800 p-4 rounded-lg border border-amber-200 dark:border-slate-700 shadow-sm flex flex-col transition-colors duration-300">
-            <div class="text-sm font-medium text-amber-800 dark:text-amber-500 mb-4">🛡️ Market Controls</div>
-
-            <div class="space-y-4 flex-1">
-              <!-- Market Allowance -->
-              <div
-                class="p-3 bg-amber-50 dark:bg-amber-900/20 rounded border border-amber-200 dark:border-amber-800/50">
-                <div class="flex justify-between items-center mb-2">
-                  <div class="text-xs text-amber-600 dark:text-amber-500">Market Allowance</div>
-                  <div id="market-allowance" class="text-xs font-bold text-amber-700 dark:text-slate-100">—</div>
-                </div>
-                <div id="market-allowance-loader" class="text-[10px] text-amber-500 hidden mb-2 text-center">Loading
-                  allowance...</div>
-                <div class="flex gap-2">
-                  <input id="approve-amount" inputmode="decimal"
-                    class="flex-1 p-2 text-sm border border-amber-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-200"
-                    placeholder="Max" disabled />
-                  <button id="approve-market-btn"
-                    class="px-4 py-2 text-sm rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium transition-colors duration-200 disabled:opacity-50"
-                    disabled>Approve</button>
-                </div>
-              </div>
-
-              <!-- Quick Actions -->
-              <div class="space-y-3">
-                <div>
-                  <button id="refresh-btn"
-                    class="w-full px-4 py-3 text-xs rounded-lg border border-amber-300 dark:border-slate-700 text-amber-700 dark:text-amber-500 hover:bg-amber-50 dark:hover:bg-slate-800 font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 bg-white dark:bg-slate-900 shadow-sm">
-                    Refresh Data
-                  </button>
-                </div>
-
-                <div class="text-[10px] leading-tight text-amber-700 dark:text-amber-500/80">
-                  <div
-                    class="p-2 bg-orange-50/50 dark:bg-slate-900/30 rounded border border-orange-100 dark:border-slate-800">
-                    Manually reloads all data from the blockchain.
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <script>
-          // Show/hide faucet or wrap/unwrap based on APP_MODE
-          (function () {
-            const isProduction = window.APP_MODE === 'production';
-            const faucetSection = document.getElementById('faucet-section');
-            const wrapUnwrapSection = document.getElementById('wrap-unwrap-section');
-            const guideFaucet = document.getElementById('guide-faucet');
-            const guideWrap = document.getElementById('guide-wrap');
-
-            if (isProduction) {
-              wrapUnwrapSection.style.display = 'block';
-              faucetSection.style.display = 'none';
-              if (guideWrap) guideWrap.style.display = 'block';
-              if (guideFaucet) guideFaucet.style.display = 'none';
-            } else {
-              faucetSection.style.display = 'block';
-              wrapUnwrapSection.style.display = 'none';
-              if (guideFaucet) guideFaucet.style.display = 'block';
-              if (guideWrap) guideWrap.style.display = 'none';
-            }
-          })();
-        </script>
-      </div>
-    </section>
-
-    <!-- Market Chart Section -->
-    <section class="mb-8">
-      <div
-        class="bg-gradient-to-br from-orange-50 to-amber-50 dark:from-slate-800/50 dark:to-slate-900/50 p-6 rounded-xl border border-orange-200 dark:border-slate-700 shadow-sm transition-colors duration-300">
-        <div class="text-sm text-orange-700 dark:text-slate-300 font-medium mb-4">WCSPR Price History</div>
-        <div id="market-chart" class="w-full h-[300px] sm:h-[400px]"></div>
-      </div>
-    </section>
-
-
-
-
-    <!-- Notifications -->
-    <section id="tx-section"
-      class="mt-6 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 hidden shadow-sm transition-colors duration-300">
-      <div class="text-sm font-medium text-amber-800 dark:text-amber-500 mb-2">Transaction submitted</div>
-      <a id="tx-link"
-        class="text-sm text-amber-600 dark:text-amber-400 underline break-all hover:text-amber-800 dark:hover:text-amber-300 transition-colors duration-200"
-        target="_blank" rel="noopener noreferrer">View on explorer</a>
-    </section>
-
-    <!-- Transaction Progress Modal Overlay -->
-    <div id="tx-progress-overlay"
-      class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-md z-50 hidden overflow-y-auto">
-      <div class="min-h-[100dvh] flex items-center justify-center p-4 sm:p-6">
-        <div id="tx-progress-panel" tabindex="-1"
-          class="bg-orange-50 dark:bg-slate-900 rounded-2xl shadow-2xl p-6 sm:p-8 max-w-md w-full border border-orange-200 dark:border-slate-800 my-8 max-h-[90dvh] overflow-y-auto transition-colors duration-300"
-          role="dialog" aria-modal="true" aria-labelledby="tx-progress-title" aria-describedby="tx-progress-status">
-          <!-- Modal Header -->
-          <div class="text-center mb-8">
-            <div id="tx-progress-spinner"
-              class="animate-spin rounded-full h-12 w-12 border-4 border-orange-200 dark:border-slate-800 border-t-orange-600 dark:border-t-orange-500 mx-auto mb-6">
-            </div>
-            <h3 id="tx-progress-title" class="text-xl font-bold text-orange-900 dark:text-slate-100 mb-3">Processing
-              Transaction</h3>
-            <div class="text-sm text-orange-600 dark:text-orange-500">
-              <span id="tx-progress-status">Monitoring transaction...</span>
-            </div>
-          </div>
-
-          <!-- Progress Bar -->
-          <div class="mb-8">
-            <div class="w-full bg-orange-200 dark:bg-slate-800 rounded-full h-3 overflow-hidden">
-              <div id="tx-progress-bar"
-                class="bg-gradient-to-r from-orange-500 to-orange-600 h-3 rounded-full transition-all duration-500 ease-out"
-                style="width: 0%"></div>
-            </div>
-            <div class="text-xs text-orange-500 dark:text-orange-400 mt-3 text-center">
-              <span id="tx-progress-time">Started monitoring...</span>
-            </div>
-          </div>
-
-          <!-- Transaction Details -->
-          <div class="bg-orange-100 dark:bg-slate-950/50 rounded-lg p-4 border border-orange-200 dark:border-slate-800">
-            <div class="text-xs text-orange-600 dark:text-orange-500 mb-2">Transaction Hash</div>
-            <div id="tx-progress-hash"
-              class="text-sm font-mono text-orange-800 dark:text-slate-300 break-all leading-relaxed">—</div>
-          </div>
-
-          <!-- Warning Message -->
-          <div class="mt-8 text-center">
-            <div class="text-xs text-orange-500">
-              ⚠️ Please don't close this window while transaction is processing
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Error Modal -->
-    <div id="error-modal-overlay"
-      class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-md z-50 hidden overflow-y-auto">
-      <div class="min-h-[100dvh] flex items-center justify-center p-4 sm:p-6">
-        <div id="error-modal-panel" tabindex="-1"
-          class="bg-red-50 dark:bg-slate-900 rounded-2xl shadow-2xl p-6 sm:p-8 max-w-md w-full border border-red-200 dark:border-slate-800 my-8 max-h-[90dvh] overflow-y-auto transition-colors duration-300"
-          role="dialog" aria-modal="true" aria-labelledby="error-modal-title" aria-describedby="error-modal-message">
-          <div class="text-center mb-8">
-            <div
-              class="w-16 h-16 bg-red-100 dark:bg-red-950/30 rounded-full flex items-center justify-center mx-auto mb-6">
-              <svg class="w-8 h-8 text-red-600 dark:text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 9v4m0 4h.01M10.29 3.86l-7.5 12.99A2 2 0 004.5 20h15a2 2 0 001.71-3.15l-7.5-12.99a2 2 0 00-3.42 0z">
-                </path>
+          <div class="segmented mb-3" role="group" aria-label="Position side">
+            <button id="side-long" type="button" class="segment segment-long" aria-pressed="true">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7" />
               </svg>
+              Long
+            </button>
+            <button id="side-short" type="button" class="segment segment-short" aria-pressed="false">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+              </svg>
+              Short
+            </button>
+          </div>
+          <p id="side-hint" class="muted mb-4">Profit when the CSPR price goes up.</p>
+
+          <div class="segmented mb-4" role="group" aria-label="Action">
+            <button id="mode-open" type="button" class="segment" aria-pressed="true">Open</button>
+            <button id="mode-close" type="button" class="segment" aria-pressed="false">Close</button>
+          </div>
+
+          <div class="mb-2 flex items-baseline justify-between gap-2">
+            <label for="trade-amount" class="text-sm font-medium text-slate-700 dark:text-slate-300">Amount</label>
+            <button id="trade-available" type="button"
+              class="text-xs tabular-nums text-slate-500 hover:text-orange-600 disabled:pointer-events-none dark:text-slate-400 dark:hover:text-orange-400"
+              title="Use maximum">
+              <span id="trade-available-label">Balance</span>: <span id="trade-available-value">—</span>
+            </button>
+          </div>
+          <div class="relative mb-3">
+            <input id="trade-amount" class="input pr-20" inputmode="decimal" autocomplete="off" placeholder="0.0"
+              aria-describedby="trade-preview" />
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-medium text-slate-500">WCSPR</span>
+          </div>
+          <div class="mb-4 grid grid-cols-4 gap-2" role="group" aria-label="Quick amount">
+            <button type="button" class="chip" data-pct="25" aria-pressed="false">25%</button>
+            <button type="button" class="chip" data-pct="50" aria-pressed="false">50%</button>
+            <button type="button" class="chip" data-pct="75" aria-pressed="false">75%</button>
+            <button type="button" class="chip" data-pct="100" aria-pressed="false">Max</button>
+          </div>
+
+          <dl id="trade-preview" aria-live="polite"
+            class="mb-4 space-y-2 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-950/60">
+            <div class="flex justify-between gap-3">
+              <dt class="text-slate-500 dark:text-slate-400">Fee (<span id="preview-fee-pct">0.5%</span>)</dt>
+              <dd id="preview-fee" class="tabular-nums">—</dd>
             </div>
-            <h3 id="error-modal-title" class="text-xl font-bold text-red-900 dark:text-slate-100 mb-3">An error occurred
-            </h3>
-            <p id="error-modal-message" class="text-sm text-red-700 dark:text-red-400"></p>
-          </div>
-          <div class="space-y-4">
-            <button id="error-modal-close"
-              class="w-full px-4 py-3 rounded-lg bg-gradient-to-r from-red-500 to-red-600 text-white font-medium shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">Close</button>
-          </div>
-        </div>
-      </div>
-    </div>
+            <div class="flex justify-between gap-3">
+              <dt id="preview-receive-label" class="text-slate-500 dark:text-slate-400">You receive</dt>
+              <dd id="preview-receive" class="font-semibold tabular-nums">—</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt id="preview-after-label" class="text-slate-500 dark:text-slate-400">Position after</dt>
+              <dd id="preview-after" class="tabular-nums">—</dd>
+            </div>
+          </dl>
 
-    <section id="error-section"
-      class="mt-6 p-4 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/50 text-red-700 dark:text-red-400 hidden shadow-sm transition-colors duration-300">
-      <div class="text-sm font-medium mb-2">Error</div>
-      <div id="error-text" class="text-sm"></div>
-    </section>
+          <div id="approval-note" class="mb-4 hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+            <p class="font-medium">Approval needed first</p>
+            <p class="mt-1">You'll sign two transactions: one to let the market use your WCSPR, then the trade itself.</p>
+            <label class="mt-2 flex items-center gap-2">
+              <input id="unlimited-approval" type="checkbox" class="h-4 w-4 accent-orange-600" />
+              <span>Approve unlimited, so future trades skip this step</span>
+            </label>
+          </div>
 
-    <!-- Footer -->
-    <footer
-      class="mt-12 p-6 bg-orange-50 dark:bg-slate-900/40 rounded-lg border border-orange-200 dark:border-slate-800 text-sm text-orange-700 dark:text-slate-400 shadow-sm transition-colors duration-300">
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex items-center gap-6">
-          <a href="whitepaper.html" target="_blank" rel="noopener noreferrer"
-            class="underline hover:text-orange-900 dark:hover:text-slate-200 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 rounded">Whitepaper</a>
-        </div>
+          <button id="trade-submit" type="button" class="btn btn-long w-full py-3 text-base" data-tx-button>Sign in to trade</button>
+          <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            Estimates use the current market state. The final amount can differ if the price updates when your
+            transaction runs.
+          </p>
+        </section>
+
+        <!-- Shown after a transaction is submitted. -->
+        <section id="tx-section" class="card hidden" aria-live="polite">
+          <p class="text-sm font-medium">Transaction submitted</p>
+          <a id="tx-link" class="text-sm text-orange-600 underline hover:text-orange-700 dark:text-orange-400"
+            target="_blank" rel="noopener noreferrer">View on explorer</a>
+        </section>
+
+        <section id="wallet-tools" class="card hidden" aria-labelledby="wallet-tools-title">
+          <h2 id="wallet-tools-title" class="card-title mb-4">Get WCSPR</h2>
+
+          <!-- Competition mode -->
+          <div id="faucet-section" class="hidden">
+            <p class="muted mb-3">Claim test WCSPR to trade in the competition.</p>
+            <button id="faucet-btn" type="button" class="btn btn-primary w-full" data-tx-button>Claim test WCSPR</button>
+          </div>
+
+          <!-- Production mode -->
+          <div id="wrap-unwrap-section" class="hidden space-y-4">
+            <div>
+              <div class="mb-2 flex items-baseline justify-between gap-2">
+                <label for="wrap-amount" class="text-sm font-medium text-slate-700 dark:text-slate-300">Wrap CSPR</label>
+                <span class="text-xs tabular-nums text-slate-500 dark:text-slate-400">Balance: <span id="cspr-balance">—</span> CSPR</span>
+              </div>
+              <div class="flex gap-2">
+                <input id="wrap-amount" class="input" inputmode="decimal" autocomplete="off" placeholder="0.0" />
+                <button id="wrap-cspr-btn" type="button" class="btn btn-secondary" data-tx-button>Wrap</button>
+              </div>
+            </div>
+            <div>
+              <div class="mb-2 flex items-baseline justify-between gap-2">
+                <label for="unwrap-amount" class="text-sm font-medium text-slate-700 dark:text-slate-300">Unwrap WCSPR</label>
+                <span class="text-xs tabular-nums text-slate-500 dark:text-slate-400">Balance: <span id="wcspr-balance-unwrap">—</span> WCSPR</span>
+              </div>
+              <div class="flex gap-2">
+                <input id="unwrap-amount" class="input" inputmode="decimal" autocomplete="off" placeholder="0.0" />
+                <button id="unwrap-max-btn" type="button" class="btn btn-secondary" data-tx-button>Max</button>
+                <button id="unwrap-cspr-btn" type="button" class="btn btn-secondary" data-tx-button>Unwrap</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <div class="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1">
+        <section class="card" aria-labelledby="market-title">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 id="market-title" class="stat-label">CSPR price (USD)</h2>
+              <div class="mt-1 flex items-center gap-3">
+                <span id="current-price" class="text-3xl font-bold tabular-nums">—</span>
+                <span id="market-paused-badge" class="hidden"><span
+                  class="badge bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Market paused</span></span>
+              </div>
+            </div>
+            <button id="refresh-btn" type="button" class="icon-btn" aria-label="Refresh data" title="Refresh data">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="mt-5 grid grid-cols-3 gap-4">
+            <div>
+              <div class="stat-label">Long liquidity</div>
+              <div id="long-liquidity" class="stat-value">—</div>
+            </div>
+            <div>
+              <div class="stat-label">Short liquidity</div>
+              <div id="short-liquidity" class="stat-value">—</div>
+            </div>
+            <div>
+              <div class="stat-label">Total locked</div>
+              <div id="total-market-value" class="stat-value">—</div>
+            </div>
+          </div>
+
+          <div class="mt-5">
+            <div class="mb-1.5 flex justify-between text-xs font-semibold tabular-nums">
+              <span class="text-emerald-700 dark:text-emerald-400">▲ Long <span id="long-share">—</span></span>
+              <span class="text-rose-700 dark:text-rose-400">Short <span id="short-share">—</span> ▼</span>
+            </div>
+            <div class="flex h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800" role="img"
+              id="ratio-bar" aria-label="Long versus short liquidity">
+              <div id="ratio-long" class="bg-emerald-500" style="width: 50%"></div>
+              <div id="ratio-short" class="bg-rose-500" style="width: 50%"></div>
+            </div>
+            <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Liquidity in WCSPR. The smaller side gains more when
+              the price moves in its favour.</p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="account-title">
+          <div class="mb-4 flex items-baseline justify-between gap-3">
+            <h2 id="account-title" class="card-title">Your account</h2>
+            <span id="allowance-line" class="hidden text-xs tabular-nums text-slate-500 dark:text-slate-400">Market
+              allowance: <span id="market-allowance">—</span></span>
+          </div>
+          <div id="account-signed-out">
+            <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p class="muted">Sign in to see your balances and positions.</p>
+              <button id="account-sign-in" type="button" class="btn btn-secondary">Sign in</button>
+            </div>
+          </div>
+          <div id="account-signed-in" class="hidden">
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+            <div>
+              <div class="stat-label">WCSPR balance</div>
+              <div id="wcspr-balance" class="stat-value">—</div>
+            </div>
+            <div>
+              <div class="stat-label text-emerald-700 dark:text-emerald-400">▲ Long position</div>
+              <div id="long-position-value" class="stat-value">—</div>
+            </div>
+            <div>
+              <div class="stat-label text-rose-700 dark:text-rose-400">▼ Short position</div>
+              <div id="short-position-value" class="stat-value">—</div>
+            </div>
+            <div>
+              <div class="stat-label">Total value</div>
+              <div id="total-position-value" class="stat-value">—</div>
+            </div>
+          </div>
+          </div>
+        </section>
+
+        <section id="activity-section" class="card hidden" aria-labelledby="activity-title">
+          <div class="mb-2 flex items-baseline justify-between gap-3">
+            <h2 id="activity-title" class="card-title">Recent activity</h2>
+            <button id="activity-clear" type="button"
+              class="text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200">Clear</button>
+          </div>
+          <p id="activity-empty" class="muted py-2">No transactions yet. Trades you make here will show up in this list.</p>
+          <ul id="activity-list" class="divide-y divide-slate-200 dark:divide-slate-800"></ul>
+          <button id="activity-more" type="button"
+            class="mt-2 hidden text-sm font-medium text-orange-600 hover:text-orange-700 dark:text-orange-400">Show more</button>
+          <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Saved in this browser only. Transactions made
+            elsewhere, or in another browser, won't appear here.</p>
+        </section>
+
+        <details id="trading-guide" class="card group">
+          <summary class="card-title flex cursor-pointer list-none items-center justify-between">
+            How Casper Delta works
+            <svg class="h-5 w-5 text-slate-400 transition-transform group-open:rotate-180" fill="none"
+              stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </summary>
+          <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-slate-700 dark:text-slate-300">
+            <li id="guide-faucet" class="hidden"><strong>Sign in and claim test WCSPR</strong> in the <em>Get test
+                WCSPR</em> card.</li>
+            <li id="guide-wrap" class="hidden"><strong>Sign in and wrap CSPR</strong> into WCSPR in the <em>Wrap CSPR</em>
+              card.</li>
+            <li><strong>Open a position.</strong> Go <em>long</em> if you expect the CSPR price to rise, <em>short</em>
+              if you expect it to fall. The first trade also asks you to approve the market to use your WCSPR.</li>
+            <li><strong>Close it any time</strong> to get your WCSPR back, including any gains or losses.</li>
+          </ol>
+          <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">A 0.5% fee applies to every deposit and
+            withdrawal.</p>
+        </details>
       </div>
+    </main>
+
+    <footer class="mt-8 flex items-center justify-between border-t border-slate-200 pt-5 text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+      <span>Casper Delta</span>
+      <a href="whitepaper.html" target="_blank" rel="noopener noreferrer"
+        class="underline hover:text-slate-900 dark:hover:text-slate-200">Whitepaper</a>
     </footer>
   </div>
+
+  <!-- Transaction progress modal -->
+  <div id="tx-progress-overlay" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 backdrop-blur-sm">
+    <div class="flex min-h-[100dvh] items-center justify-center p-4 sm:p-6">
+      <div id="tx-progress-panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tx-progress-title"
+        aria-describedby="tx-progress-status"
+        class="card my-8 max-h-[90dvh] w-full max-w-md overflow-y-auto p-6 shadow-2xl sm:p-8">
+        <div class="mb-6 text-center">
+          <div id="tx-progress-spinner"
+            class="mx-auto mb-5 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-orange-600 dark:border-slate-800 dark:border-t-orange-500">
+          </div>
+          <h3 id="tx-progress-title" class="mb-2 text-xl font-bold">Processing transaction</h3>
+          <p class="muted"><span id="tx-progress-status">Monitoring transaction...</span></p>
+        </div>
+        <div class="mb-6">
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+            <div id="tx-progress-bar"
+              class="h-2.5 rounded-full bg-linear-to-r from-orange-500 to-orange-600 transition-all duration-500 ease-out"
+              style="width: 0%"></div>
+          </div>
+          <p class="mt-3 text-center text-xs text-slate-500 dark:text-slate-400"><span id="tx-progress-time">Started
+              monitoring...</span></p>
+        </div>
+        <div class="rounded-xl bg-slate-50 p-4 dark:bg-slate-950/60">
+          <div class="stat-label mb-1">Transaction hash</div>
+          <div id="tx-progress-hash" class="break-all font-mono text-sm leading-relaxed">—</div>
+        </div>
+        <p class="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">Please keep this window open until the
+          transaction finishes.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error modal -->
+  <div id="error-modal-overlay" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 backdrop-blur-sm">
+    <div class="flex min-h-[100dvh] items-center justify-center p-4 sm:p-6">
+      <div id="error-modal-panel" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="error-modal-title"
+        aria-describedby="error-modal-message"
+        class="card my-8 max-h-[90dvh] w-full max-w-md overflow-y-auto p-6 shadow-2xl sm:p-8">
+        <div class="mb-6 text-center">
+          <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-red-100 dark:bg-red-500/15">
+            <svg class="h-7 w-7 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 9v4m0 4h.01M10.29 3.86l-7.5 12.99A2 2 0 004.5 20h15a2 2 0 001.71-3.15l-7.5-12.99a2 2 0 00-3.42 0z" />
+            </svg>
+          </div>
+          <h3 id="error-modal-title" class="mb-2 text-xl font-bold">Something went wrong</h3>
+          <p id="error-modal-message" class="text-sm text-slate-700 dark:text-slate-300"></p>
+        </div>
+        <button id="error-modal-close" type="button" class="btn btn-secondary w-full">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="dist/src/main.js"></script>
 </body>
 

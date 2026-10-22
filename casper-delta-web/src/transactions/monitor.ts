@@ -2,6 +2,7 @@ import * as dom from "../dom.js";
 import { CurrentTransaction } from "../types.js";
 import { lockScroll, unlockScroll, buildExplorerTxUrl } from "../ui/utils.js";
 import { showError } from "../ui/modals.js";
+import { abandonTransaction } from "../data/txHistory.js";
 
 // ---------- Transaction Monitor State ----------
 export let currentTransaction: CurrentTransaction | null = null;
@@ -12,55 +13,32 @@ export function setCurrentTransaction(value: CurrentTransaction | null): void {
 }
 
 // ---------- Button State Management ----------
+// Every button that sends a transaction carries a `data-tx-button` attribute.
+
+// Called after buttons are re-enabled, so views can re-apply their own disabled states.
+let afterButtonsEnabled: (() => void) | null = null;
+
+export function setAfterButtonsEnabled(fn: () => void): void {
+    afterButtonsEnabled = fn;
+}
+
+function transactionButtons(): HTMLButtonElement[] {
+    return Array.from(document.querySelectorAll<HTMLButtonElement>("[data-tx-button]"));
+}
 
 /**
  * Disable all transaction buttons during transaction processing
  */
 export function disableTransactionButtons(): void {
-    // Trading buttons
-    dom.depositLongBtn.disabled = true;
-    dom.withdrawLongBtn.disabled = true;
-    dom.depositShortBtn.disabled = true;
-    dom.withdrawShortBtn.disabled = true;
-
-    // Action buttons
-    dom.faucetBtn.disabled = true;
-    dom.wrapCsprBtn.disabled = true;
-    dom.unwrapCsprBtn.disabled = true;
-    dom.unwrapMaxBtn.disabled = true;
-    dom.approveMarketBtn.disabled = true;
-
-    // Add visual disabled state
-    const buttons = [dom.depositLongBtn, dom.withdrawLongBtn, dom.depositShortBtn, dom.withdrawShortBtn,
-    dom.faucetBtn, dom.wrapCsprBtn, dom.unwrapCsprBtn, dom.unwrapMaxBtn, dom.approveMarketBtn];
-    buttons.forEach(btn => {
-        btn.classList.add('opacity-50', 'cursor-not-allowed');
-    });
+    transactionButtons().forEach(btn => { btn.disabled = true; });
 }
 
 /**
  * Enable all transaction buttons after transaction completes
  */
 export function enableTransactionButtons(): void {
-    // Trading buttons
-    dom.depositLongBtn.disabled = false;
-    dom.withdrawLongBtn.disabled = false;
-    dom.depositShortBtn.disabled = false;
-    dom.withdrawShortBtn.disabled = false;
-
-    // Action buttons
-    dom.faucetBtn.disabled = false;
-    dom.wrapCsprBtn.disabled = false;
-    dom.unwrapCsprBtn.disabled = false;
-    dom.unwrapMaxBtn.disabled = false;
-    dom.approveMarketBtn.disabled = false;
-
-    // Remove visual disabled state
-    const buttons = [dom.depositLongBtn, dom.withdrawLongBtn, dom.depositShortBtn, dom.withdrawShortBtn,
-    dom.faucetBtn, dom.wrapCsprBtn, dom.unwrapCsprBtn, dom.unwrapMaxBtn, dom.approveMarketBtn];
-    buttons.forEach(btn => {
-        btn.classList.remove('opacity-50', 'cursor-not-allowed');
-    });
+    transactionButtons().forEach(btn => { btn.disabled = false; });
+    afterButtonsEnabled?.();
 }
 
 // ---------- Transaction Progress UI ----------
@@ -112,7 +90,7 @@ export function hideTransactionPopup(): void {
  */
 export function showTransactionHashInProgress(hash: string): void {
     const url = buildExplorerTxUrl(hash);
-    dom.txProgressHash.innerHTML = `<a href="${url}" target="_blank" class="text-orange-600 hover:text-orange-800 underline break-all">${hash}</a>`;
+    dom.txProgressHash.innerHTML = `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-orange-600 underline break-all hover:text-orange-700 dark:text-orange-400">${hash}</a>`;
 }
 
 /**
@@ -129,7 +107,7 @@ export function cleanup(): void {
     dom.txProgressOverlay.classList.add("hidden");
     dom.txProgressBar.style.width = "0%";
     dom.txProgressBar.classList.remove("from-green-500", "to-green-600", "from-red-500", "to-red-600", "from-yellow-500", "to-yellow-600");
-    dom.txProgressBar.classList.add("from-blue-500", "to-blue-600");
+    dom.txProgressBar.classList.add("from-orange-500", "to-orange-600");
     dom.txProgressSpinner.classList.remove("hidden");
 
     // Re-enable body scrolling
@@ -144,10 +122,12 @@ export function cleanup(): void {
  */
 export function onTransactionTimeout(): void {
     console.warn("Transaction monitoring timed out");
+    // Outcome unknown: the entry stays "pending" and is shown as unknown later.
+    abandonTransaction();
 
     // Update UI to show timeout
     dom.txProgressBar.style.width = "100%";
-    dom.txProgressBar.classList.remove("from-blue-500", "to-blue-600");
+    dom.txProgressBar.classList.remove("from-orange-500", "to-orange-600");
     dom.txProgressBar.classList.add("from-yellow-500", "to-yellow-600");
     dom.txProgressSpinner.classList.add("hidden");
     dom.txProgressStatus.textContent = "⏱️ Monitoring timeout";

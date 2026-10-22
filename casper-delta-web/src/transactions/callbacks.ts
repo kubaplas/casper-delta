@@ -8,6 +8,7 @@ import {
     onTransactionCancelled,
 } from "./handlers.js";
 import { showTransactionHashInProgress, setCurrentTransaction, currentTransaction, onTransactionTimeout } from "./monitor.js";
+import { markTransactionSent } from "../data/txHistory.js";
 
 // Import functions that will be set from main.ts
 let onConnectFn: ((publicKey: string) => Promise<void>) | null = null;
@@ -232,6 +233,7 @@ function handleCsprClickStatusUpdate(status: TransactionStatus, result: Transact
             const hash = result.txHash;
             if (hash) {
                 showTransactionHashInProgress(hash);
+                markTransactionSent(hash);
             }
             break;
         case TransactionStatus.PROCESSED:

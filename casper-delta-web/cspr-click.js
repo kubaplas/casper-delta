@@ -14,6 +14,11 @@ window.clickSDKOptions = {
     appName: window.CSPR_CLICK_APP_NAME,
     appId: window.CSPR_CLICK_APP_ID,
     providers: ['casper-wallet', 'ledger'],
+    // Set the node explicitly. Otherwise the SDK takes it from the app settings it downloads,
+    // and a wallet session restored on page load can be created before those arrive, leaving
+    // the provider without an RPC endpoint ("e is undefined" in sendSignedTransaction).
+    casperNode: window.RPC_URL ? window.RPC_URL.replace(/\/+$/, '') + '/rpc' : undefined,
+    chainName: window.CHAIN_NAME,
 };
 
 // Normalise CSPR.click account event data so the WASM binary's

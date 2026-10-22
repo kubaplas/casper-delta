@@ -2,6 +2,7 @@ import { CsprClickCallbacks, TransactionStatus, getCurrentAccount } from "casper
 import * as dom from "../dom.js";
 import { onTransactionSuccessFromCsprClick, onTransactionFailureFromCsprClick, onTransactionExpired, onTransactionCancelled, } from "./handlers.js";
 import { showTransactionHashInProgress, setCurrentTransaction, currentTransaction, onTransactionTimeout } from "./monitor.js";
+import { markTransactionSent } from "../data/txHistory.js";
 // Import functions that will be set from main.ts
 let onConnectFn = null;
 let onDisconnectFn = null;
@@ -216,6 +217,7 @@ function handleCsprClickStatusUpdate(status, result) {
             const hash = result.txHash;
             if (hash) {
                 showTransactionHashInProgress(hash);
+                markTransactionSent(hash);
             }
             break;
         case TransactionStatus.PROCESSED:

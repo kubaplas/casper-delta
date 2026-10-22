@@ -1,28 +1,28 @@
-import init, { Address, OdraWasmClient, U256, getCurrentAccount, } from "casper-delta-wasm-client";
+import init, { Address, OdraWasmClient, getCurrentAccount, } from "casper-delta-wasm-client";
 import { MarketWasmClient, FaucetableWcsprWasmClient, WrappedNativeTokenWasmClient, PositionTokenWasmClient, } from "casper-delta-wasm-client";
 // Configuration and constants
-import { CONTRACT_ADDRESSES, isProductionMode, isMarketGraphVisible, RPC_URL, SPECULATIVE_RPC_URL, CHAIN_NAME } from "./config.js";
+import { CONTRACT_ADDRESSES, isProductionMode, RPC_URL, SPECULATIVE_RPC_URL, CHAIN_NAME } from "./config.js";
 // DOM elements
 import * as dom from "./dom.js";
 // UI utilities and modals
 import { sanitizeNumericInput } from "./ui/utils.js";
-import { initializeTradingInfo, showTradingInfo, closeTradingInfo, clearError, showError } from "./ui/modals.js";
+import { initializeTradingInfo, clearError, showError } from "./ui/modals.js";
 import { initTheme, toggleTheme } from "./ui/theme.js";
-import { MarketChart } from "./ui/Chart.js";
 // State management
 import { setClient, setMarket, setWcspr, setLongToken, setShortToken, setConnected, setAddress, client as stateClient, address as stateAddress, } from "./data/state.js";
 // Data fetching
 import { refreshAllData, refreshMarketStateOnly } from "./data/fetch.js";
 // Transaction handling
 import { setRefreshFunction } from "./transactions/handlers.js";
+import { setAfterButtonsEnabled, currentTransaction } from "./transactions/monitor.js";
+import { onTransactionSentFailure } from "./transactions/handlers.js";
 import { setupCsprClickCallbacks, setOnConnectCallback, setOnDisconnectCallback } from "./transactions/callbacks.js";
 // Trading operations
-import { depositLong, withdrawLong, depositShort, withdrawShort, requestFaucet, wrapCspr, unwrapCspr, setUnwrapMax, } from "./trading/operations.js";
-import { approveMarket } from "./trading/approval.js";
-import { updateLongCloseAmount, updateShortCloseAmount, handleLongCloseManualInput, handleShortCloseManualInput, } from "./trading/positions.js";
+import { requestFaucet, wrapCspr, unwrapCspr, setUnwrapMax } from "./trading/operations.js";
+import { initTradePanel, renderTradePanel } from "./trading/tradePanel.js";
+import { initActivity } from "./ui/activity.js";
 // Wallet connection
 import { connect, disconnect, onConnect, enableDisconnectedMode } from "./wallet/connection.js";
-import { setCurrentLongCloseAmount, setCurrentShortCloseAmount } from "./data/state.js";
 // Track whether CSPR.click auto-restored a wallet session during init
 let walletRestoredDuringInit = false;
 let resolveWalletCheck = null;
@@ -57,6 +57,7 @@ async function initializeClients() {
     await init();
     // Set refresh function for transaction handlers (resolve circular dependency)
     setRefreshFunction(refreshAllData);
+    setAfterButtonsEnabled(renderTradePanel);
     // Set up CSPR.click callbacks after WASM is initialized.
     // This registers noop callbacks in the WASM CALLBACKS map and JS handlers.
     setupCsprClickCallbacks();
@@ -103,9 +104,6 @@ async function initializeClients() {
     // During init, use the init-phase callback that skips data loading
     setOnConnectCallback(onConnectInitPhase);
     setOnDisconnectCallback(disconnect);
-    // Initialize position closing amounts
-    setCurrentLongCloseAmount(U256.fromNumber(0));
-    setCurrentShortCloseAmount(U256.fromNumber(0));
     // Initialize the base client
     const client = new OdraWasmClient(RPC_URL, SPECULATIVE_RPC_URL, CHAIN_NAME);
     setClient(client);
@@ -128,107 +126,95 @@ async function initializeClients() {
     setLongToken(longToken);
     setShortToken(shortToken);
 }
+// ---------- App Mode ----------
+/**
+ * Production mode wraps real CSPR; competition mode hands out test WCSPR from a faucet.
+ */
+function applyAppMode() {
+    const production = isProductionMode();
+    dom.wrapUnwrapSection.classList.toggle("hidden", !production);
+    dom.guideWrap.classList.toggle("hidden", !production);
+    dom.faucetSection.classList.toggle("hidden", production);
+    dom.guideFaucet.classList.toggle("hidden", production);
+    dom.walletTools.querySelector("h2").textContent = production ? "Wrap CSPR" : "Get test WCSPR";
+}
 // ---------- Event Listeners ----------
 function setupEventListeners() {
+    const signIn = () => connect().catch(e => showError(`Sign in failed: ${e?.message || e}`));
     // Connection buttons
-    dom.connectBtn.addEventListener("click", connect);
+    dom.connectBtn.addEventListener("click", signIn);
+    dom.accountSignInBtn.addEventListener("click", signIn);
     dom.disconnectBtn.addEventListener("click", disconnect);
     dom.refreshBtn.addEventListener("click", refreshAllData);
     // Dropdown functionality
+    const setDropdownOpen = (open) => {
+        dom.addressDropdownMenu.classList.toggle("hidden", !open);
+        dom.addressDropdownBtn.setAttribute("aria-expanded", String(open));
+    };
     dom.addressDropdownBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        dom.addressDropdownMenu.classList.toggle("hidden");
+        setDropdownOpen(dom.addressDropdownMenu.classList.contains("hidden"));
     });
     dom.switchAccountBtn.addEventListener("click", async () => {
-        dom.addressDropdownMenu.classList.add("hidden");
+        setDropdownOpen(false);
         try {
-            dom.addressSpan.textContent = "Switching...";
+            dom.addressSpan.textContent = "Switching…";
             stateClient.switchAccount();
         }
         catch (error) {
             console.error("Failed to switch account:", error);
             showError("Failed to switch account.");
             if (stateAddress) {
-                dom.addressSpan.textContent = `${stateAddress.slice(0, 5)}...${stateAddress.slice(-5)}`;
+                dom.addressSpan.textContent = `${stateAddress.slice(0, 5)}…${stateAddress.slice(-5)}`;
             }
         }
     });
-    // Close dropdown when clicking outside
-    document.addEventListener("click", () => {
-        dom.addressDropdownMenu.classList.add("hidden");
-    });
-    // Trading buttons
-    dom.depositLongBtn.addEventListener("click", depositLong);
-    dom.withdrawLongBtn.addEventListener("click", withdrawLong);
-    dom.depositShortBtn.addEventListener("click", depositShort);
-    dom.withdrawShortBtn.addEventListener("click", withdrawShort);
-    // Percentage button event listeners
-    dom.longClose25Btn.addEventListener("click", () => updateLongCloseAmount(25));
-    dom.longClose50Btn.addEventListener("click", () => updateLongCloseAmount(50));
-    dom.longClose75Btn.addEventListener("click", () => updateLongCloseAmount(75));
-    dom.longClose100Btn.addEventListener("click", () => updateLongCloseAmount(100));
-    dom.shortClose25Btn.addEventListener("click", () => updateShortCloseAmount(25));
-    dom.shortClose50Btn.addEventListener("click", () => updateShortCloseAmount(50));
-    dom.shortClose75Btn.addEventListener("click", () => updateShortCloseAmount(75));
-    dom.shortClose100Btn.addEventListener("click", () => updateShortCloseAmount(100));
-    // Action buttons
+    // Close dropdown when clicking outside or pressing Escape
+    document.addEventListener("click", () => setDropdownOpen(false));
+    // Trade panel and its transaction history
+    initTradePanel();
+    initActivity();
+    // Wallet tools
     dom.faucetBtn.addEventListener("click", requestFaucet);
     dom.wrapCsprBtn.addEventListener("click", wrapCspr);
     dom.unwrapCsprBtn.addEventListener("click", unwrapCspr);
     dom.unwrapMaxBtn.addEventListener("click", setUnwrapMax);
-    dom.approveMarketBtn.addEventListener("click", approveMarket);
-    // Sanitize numeric inputs on the fly
-    dom.longOpenAmountInput.addEventListener('input', sanitizeNumericInput);
-    dom.shortOpenAmountInput.addEventListener('input', sanitizeNumericInput);
     dom.wrapAmountInput.addEventListener('input', sanitizeNumericInput);
     dom.unwrapAmountInput.addEventListener('input', sanitizeNumericInput);
-    // Position closing input event listeners
-    dom.longCloseAmountInput.addEventListener('input', (e) => {
-        sanitizeNumericInput(e);
-        handleLongCloseManualInput();
-    });
-    dom.shortCloseAmountInput.addEventListener('input', (e) => {
-        sanitizeNumericInput(e);
-        handleShortCloseManualInput();
-    });
-    // Add event listeners for trading info management
-    dom.closeTradingInfoBtn.addEventListener("click", closeTradingInfo);
-    dom.showTradingInfoBtn.addEventListener("click", showTradingInfo);
     // Theme toggle
-    if (dom.themeToggle) {
-        dom.themeToggle.addEventListener("click", toggleTheme);
-    }
+    dom.themeToggle.addEventListener("click", toggleTheme);
     // Error modal events
-    if (dom.errorModalClose) {
-        dom.errorModalClose.addEventListener("click", () => {
-            clearError();
-        });
-    }
-    // Close error modal when clicking outside
-    if (dom.errorModalOverlay) {
-        dom.errorModalOverlay.addEventListener("click", (event) => {
-            if (event.target === dom.errorModalOverlay) {
-                clearError();
-            }
-        });
-    }
-    // Close error modal with ESC
-    window.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && dom.errorModalOverlay && !dom.errorModalOverlay.classList.contains("hidden")) {
+    dom.errorModalClose.addEventListener("click", () => clearError());
+    dom.errorModalOverlay.addEventListener("click", (event) => {
+        if (event.target === dom.errorModalOverlay) {
             clearError();
         }
+    });
+    window.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape")
+            return;
+        if (!dom.errorModalOverlay.classList.contains("hidden")) {
+            clearError();
+        }
+        setDropdownOpen(false);
+    });
+    // The CSPR.click SDK sometimes throws inside its own promises while sending. The wallet
+    // call we await then never settles, which would leave the progress popup up until its
+    // 3-minute timeout. If that happens before the transaction was sent, fail it right away.
+    window.addEventListener("unhandledrejection", (event) => {
+        const stack = String(event.reason?.stack || "");
+        const txPopupOpen = !dom.txProgressOverlay.classList.contains("hidden");
+        if (!stack.includes("cspr.click") || !txPopupOpen || currentTransaction)
+            return;
+        onTransactionSentFailure(event.reason, "The wallet couldn't send the transaction. Nothing was submitted; please try again");
     });
     // Recenter/ensure visibility on resize (especially mobile orientation changes)
     window.addEventListener("resize", () => {
-        if (dom.errorModalOverlay && !dom.errorModalOverlay.classList.contains("hidden")) {
-            if (dom.errorModalPanel) {
-                dom.errorModalPanel.scrollIntoView({ block: 'center', inline: 'nearest' });
-            }
+        if (!dom.errorModalOverlay.classList.contains("hidden")) {
+            dom.errorModalPanel.scrollIntoView({ block: 'center', inline: 'nearest' });
         }
-        if (dom.txProgressOverlay && !dom.txProgressOverlay.classList.contains("hidden")) {
-            if (dom.txProgressPanel) {
-                dom.txProgressPanel.scrollIntoView({ block: 'center', inline: 'nearest' });
-            }
+        if (!dom.txProgressOverlay.classList.contains("hidden")) {
+            dom.txProgressPanel.scrollIntoView({ block: 'center', inline: 'nearest' });
         }
     });
 }
@@ -250,9 +236,10 @@ async function waitForCsprClick(maxWaitMs = 5000) {
 }
 async function run() {
     try {
-        // Initialize theme
+        // Sync theme state (the class itself is applied before first paint in index.html)
         initTheme();
-        // Ensure buttons are disabled by default
+        applyAppMode();
+        // Start in the signed-out layout until a wallet session is restored
         enableDisconnectedMode();
         // Wait for CSPR.click SDK to be available
         await waitForCsprClick();
@@ -264,30 +251,7 @@ async function run() {
         setupEventListeners();
         // Enable the connect button now that everything is loaded
         dom.connectBtn.disabled = false;
-        dom.connectBtn.textContent = "Sign In";
-        if (dom.marketStatusSpan)
-            dom.marketStatusSpan.textContent = "Ready";
-        // Initialize and refresh chart (independent of data loading)
-        if (isMarketGraphVisible()) {
-            try {
-                const chart = new MarketChart('market-chart');
-                await chart.refresh();
-                const originalRefreshAllData = refreshAllData;
-                window.refreshAllData = async () => {
-                    await originalRefreshAllData();
-                    await chart.refresh();
-                };
-            }
-            catch (chartError) {
-                console.warn("Failed to initialize chart:", chartError);
-            }
-        }
-        else {
-            const chartSection = document.querySelector('#market-chart')?.closest('section');
-            if (chartSection) {
-                chartSection.style.display = 'none';
-            }
-        }
+        renderTradePanel();
         // Wait for CSPR.click to potentially auto-restore a wallet session.
         // Resolves immediately if onSignedIn already fired, or after 2s timeout.
         await waitForWalletRestore();
@@ -329,8 +293,6 @@ async function run() {
         else {
             showError(`Initialization failed: ${errorMessage}`);
         }
-        if (dom.marketStatusSpan)
-            dom.marketStatusSpan.textContent = "Error";
     }
 }
 // Start the application

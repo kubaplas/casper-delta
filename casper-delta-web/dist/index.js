@@ -2,7 +2,6 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createProxyMiddleware } from 'http-proxy-middleware';
-import Database from 'better-sqlite3';
 import fs from 'fs';
 import crypto from 'crypto';
 const __filename = fileURLToPath(import.meta.url);
@@ -18,6 +17,7 @@ const app = express();
 function computeBuildHash() {
     const filesToHash = [
         path.join(baseDir, 'dist', 'src', 'main.js'),
+        path.join(baseDir, 'dist', 'styles.css'),
         path.join(baseDir, 'cspr-click.js'),
         path.join(baseDir, 'node_modules', 'casper-delta-wasm-client', 'casper_delta_wasm_client.js'),
     ];
@@ -34,31 +34,6 @@ function computeBuildHash() {
 }
 const buildHash = computeBuildHash();
 console.log(`Cache-busting hash: ${buildHash}`);
-const dbPath = path.join(baseDir, '..', 'market_data.db');
-let db = null;
-if (fs.existsSync(dbPath)) {
-    db = new Database(dbPath, { readonly: true });
-}
-else {
-    console.warn(`⚠️ Database ${dbPath} not found.`);
-}
-app.get('/api/history', (req, res) => {
-    if (!db) {
-        if (fs.existsSync(dbPath)) {
-            db = new Database(dbPath, { readonly: true });
-        }
-        else {
-            return res.json([]);
-        }
-    }
-    try {
-        const rows = db.prepare('SELECT timestamp, price, long_liquidity, short_liquidity FROM market_states ORDER BY timestamp ASC').all();
-        res.json(rows);
-    }
-    catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
 // ---------- RPC Proxy Logging ----------
 function rpcProxyLogger(proxyLabel) {
     return {
@@ -159,6 +134,7 @@ app.get('/', (req, res) => {
             injectedHtml = injectedHtml
                 .replace(/src="(cspr-click\.js)"/g, `src="$1?v=${buildHash}"`)
                 .replace(/src="(dist\/src\/main\.js)"/g, `src="$1?v=${buildHash}"`)
+                .replace(/href="(dist\/styles\.css)"/g, `href="$1?v=${buildHash}"`)
                 .replace(/("\.\/(node_modules\/[^"]+\.(?:js|mjs))")/g, `"./$2?v=${buildHash}"`);
             res.send(injectedHtml);
         });
@@ -170,18 +146,19 @@ app.use(express.static(baseDir, {
     index: false,
     maxAge: '5m', // 5 minutes (300 seconds)
     setHeaders: (res, filePath) => {
-        // Longer cache for WASM files (they're large and change with builds)
-        if (filePath.endsWith('.wasm')) {
-            res.setHeader('Cache-Control', 'public, max-age=86400'); // 1 day
+        // Only URLs carrying the ?v= build hash may be cached forever. Modules imported by
+        // main.js and the WASM binary are requested without it, so they must be revalidated
+        // (cheap 304 via ETag); otherwise a deploy leaves browsers mixing old and new modules.
+        const versioned = typeof res.req?.query?.v === 'string';
+        if (filePath.match(/\.(js|mjs|css)$/) && versioned) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+        else if (filePath.match(/\.(js|mjs|css|wasm)$/)) {
+            res.setHeader('Cache-Control', 'no-cache');
         }
         // Longer cache for fonts and images
         else if (filePath.match(/\.(woff2?|ttf|eot|png|jpg|jpeg|gif|svg|ico)$/)) {
-            res.setHeader('Cache-Control', 'public, max-age=86400, immutable'); // 1 day
-        }
-        // JS/CSS: rely on query-string cache busting; use must-revalidate
-        // so browsers check for new versions after max-age expires
-        else if (filePath.match(/\.(js|mjs|css)$/)) {
-            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); // 1 year (busted via ?v= in HTML)
+            res.setHeader('Cache-Control', 'public, max-age=86400'); // 1 day
         }
     }
 }));

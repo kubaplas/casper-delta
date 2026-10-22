@@ -2,6 +2,7 @@ import * as dom from "../dom.js";
 import { getErrorDescription } from "../config.js";
 import { showError, showErrorWithTransaction, showTransaction } from "../ui/modals.js";
 import { enableTransactionButtons, cleanup, hideTransactionPopup, setCurrentTransaction } from "./monitor.js";
+import { finishTransaction, abandonTransaction } from "../data/txHistory.js";
 // Injected from main.ts to break a circular dependency with data/fetch.ts
 let refreshAllData;
 export function setRefreshFunction(fn) {
@@ -14,10 +15,11 @@ export function setRefreshFunction(fn) {
 export async function onTransactionSuccessFromCsprClick(data) {
     // Update UI to show success
     dom.txProgressBar.style.width = "100%";
-    dom.txProgressBar.classList.remove("from-blue-500", "to-blue-600");
+    dom.txProgressBar.classList.remove("from-orange-500", "to-orange-600");
     dom.txProgressBar.classList.add("from-green-500", "to-green-600");
     dom.txProgressSpinner.classList.add("hidden");
     dom.txProgressStatus.textContent = "✅ Transaction successful!";
+    finishTransaction("success", undefined, data.txHash);
     dom.txProgressTime.textContent = "Refreshing data...";
     // Show the transaction link
     try {
@@ -55,7 +57,7 @@ export async function onTransactionFailureFromCsprClick(data) {
     console.error("Transaction failed:", data.error || data.errorCode || "unknown");
     // Update UI to show failure
     dom.txProgressBar.style.width = "100%";
-    dom.txProgressBar.classList.remove("from-blue-500", "to-blue-600");
+    dom.txProgressBar.classList.remove("from-orange-500", "to-orange-600");
     dom.txProgressBar.classList.add("from-red-500", "to-red-600");
     dom.txProgressSpinner.classList.add("hidden");
     dom.txProgressStatus.textContent = "❌ Transaction failed";
@@ -104,6 +106,7 @@ export async function onTransactionFailureFromCsprClick(data) {
         errorMsg = "Transaction failed - error extracting details";
     }
     dom.txProgressTime.textContent = errorMsg;
+    finishTransaction("failed", errorMsg, data.txHash);
     // Show error with transaction link
     try {
         const txHash = data.txHash;
@@ -168,10 +171,11 @@ export function onTransactionExpired() {
     console.warn("Transaction expired");
     // Update UI to show expiration
     dom.txProgressBar.style.width = "100%";
-    dom.txProgressBar.classList.remove("from-blue-500", "to-blue-600");
+    dom.txProgressBar.classList.remove("from-orange-500", "to-orange-600");
     dom.txProgressBar.classList.add("from-yellow-500", "to-yellow-600");
     dom.txProgressSpinner.classList.add("hidden");
     dom.txProgressStatus.textContent = "⏰ Transaction expired";
+    finishTransaction("expired");
     dom.txProgressTime.textContent = "Transaction TTL elapsed before execution";
     setCurrentTransaction(null);
     // Show warning
@@ -185,10 +189,11 @@ export function onTransactionExpired() {
 export function onTransactionCancelled() {
     // Update UI to show cancellation
     dom.txProgressBar.style.width = "100%";
-    dom.txProgressBar.classList.remove("from-blue-500", "to-blue-600");
+    dom.txProgressBar.classList.remove("from-orange-500", "to-orange-600");
     dom.txProgressBar.classList.add("from-gray-500", "to-gray-600");
     dom.txProgressSpinner.classList.add("hidden");
     dom.txProgressStatus.textContent = "❌ Transaction cancelled";
+    abandonTransaction();
     dom.txProgressTime.textContent = "User rejected the signature request";
     // Re-enable buttons after cancellation
     enableTransactionButtons();
@@ -200,6 +205,7 @@ export function onTransactionCancelled() {
  * Handle pre-submission transaction failure
  */
 export function onTransactionSentFailure(error, message) {
+    abandonTransaction();
     hideTransactionPopup();
     enableTransactionButtons();
     console.error(`[tx] ${message}:`, {

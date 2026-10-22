@@ -1,23 +1,12 @@
-import { setGas, U256 } from "casper-delta-wasm-client";
+import { setGas } from "casper-delta-wasm-client";
 import { DEFAULT_GAS_AMOUNT } from "../config.js";
 import * as dom from "../dom.js";
 import { showError, clearError, hideTransaction } from "../ui/modals.js";
-import { parseAmount, formatNumber } from "../ui/formatters.js";
+import { parseAmount, formatInputAmount, formatWcspr, formatDisplay } from "../ui/formatters.js";
 import { showTransactionPopup, disableTransactionButtons } from "../transactions/monitor.js";
 import { onTransactionSentFailure } from "../transactions/handlers.js";
-import { resetLongCloseAmount, resetShortCloseAmount } from "./positions.js";
-import {
-    connected,
-    address,
-    market,
-    wcspr,
-    balances,
-    marketAllowanceValue,
-    currentLongClosePercentage,
-    currentShortClosePercentage,
-    currentLongCloseAmount,
-    currentShortCloseAmount,
-} from "../data/state.js";
+import { connected, address, wcspr, balances } from "../data/state.js";
+import { beginTransaction } from "../data/txHistory.js";
 import { currentTransaction } from "../transactions/monitor.js";
 
 // ---------- Transaction Pre-check ----------
@@ -41,155 +30,7 @@ export function transactionPreCheck(errorMessage: string): boolean {
     return true;
 }
 
-// ---------- Trading Operations ----------
-
-/**
- * Deposit to long position
- */
-export async function depositLong(): Promise<void> {
-    if (!transactionPreCheck("Please connect your wallet to trade")) {
-        return;
-    }
-
-    const amount = parseAmount(dom.longOpenAmountInput);
-    if (!amount) {
-        showError("Please enter a valid amount");
-        return;
-    }
-    // Check allowance and balance
-    if (!balances) {
-        showError("Balances not loaded yet. Please refresh.");
-        return;
-    }
-    const wcsprBalance = balances.wcspr;
-    const allowance = marketAllowanceValue || U256.fromNumber(0);
-    const maxSpendable = wcsprBalance.lt(allowance) ? wcsprBalance : allowance;
-    if (amount.gt(maxSpendable)) {
-        showError(`Insufficient available WCSPR. You can spend up to ${formatNumber(maxSpendable)} WCSPR (limited by balance or allowance).`);
-        return;
-    }
-
-    // Show popup immediately when user clicks the button
-    showTransactionPopup("Open Long position");
-
-    // Disable all buttons immediately before wallet interaction
-    disableTransactionButtons();
-
-    try {
-        setGas(DEFAULT_GAS_AMOUNT);
-        await market.depositLong(amount);
-        dom.longOpenAmountInput.value = "";
-    } catch (e: any) {
-        onTransactionSentFailure(e, "Failed to open long position");
-    }
-}
-
-/**
- * Withdraw from long position
- */
-export async function withdrawLong(): Promise<void> {
-    if (!transactionPreCheck("Please connect your wallet to trade")) {
-        return;
-    }
-
-    if (!currentLongCloseAmount) {
-        showError("Please enter an amount to close");
-        return;
-    }
-
-    if (currentLongCloseAmount.toBigInt() === 0n) {
-        showError("Amount to close must be greater than 0");
-        return;
-    }
-
-    // Show popup immediately when user clicks the button
-    showTransactionPopup("Close Long position");
-
-    // Disable all buttons immediately before wallet interaction
-    disableTransactionButtons();
-
-    try {
-        setGas(DEFAULT_GAS_AMOUNT);
-        await market.withdrawLong(currentLongCloseAmount);
-        resetLongCloseAmount();
-    } catch (e: any) {
-        onTransactionSentFailure(e, "Failed to close long position");
-    }
-}
-
-/**
- * Deposit to short position
- */
-export async function depositShort(): Promise<void> {
-    if (!transactionPreCheck("Please connect your wallet to trade")) {
-        return;
-    }
-
-    const amount = parseAmount(dom.shortOpenAmountInput);
-    if (!amount) {
-        showError("Please enter a valid amount");
-        return;
-    }
-    // Check allowance and balance
-    if (!balances) {
-        showError("Balances not loaded yet. Please refresh.");
-        return;
-    }
-    const wcsprBalance = balances.wcspr;
-    const allowance = marketAllowanceValue || U256.fromNumber(0);
-    const maxSpendable = wcsprBalance.lt(allowance) ? wcsprBalance : allowance;
-    if (amount.gt(maxSpendable)) {
-        showError(`Insufficient available WCSPR. You can spend up to ${formatNumber(maxSpendable)} WCSPR (limited by balance or allowance).`);
-        return;
-    }
-
-    // Show popup immediately when user clicks the button
-    showTransactionPopup("Open Short position");
-
-    // Disable all buttons immediately before wallet interaction
-    disableTransactionButtons();
-
-    try {
-        setGas(DEFAULT_GAS_AMOUNT);
-        await market.depositShort(amount);
-        dom.shortOpenAmountInput.value = "";
-    } catch (e: any) {
-        onTransactionSentFailure(e, "Failed to open short position");
-    }
-}
-
-/**
- * Withdraw from short position
- */
-export async function withdrawShort(): Promise<void> {
-    if (!transactionPreCheck("Please connect your wallet to trade")) {
-        return;
-    }
-
-    if (!currentShortCloseAmount) {
-        showError("Please enter an amount to close");
-        return;
-    }
-
-    if (currentShortCloseAmount.toBigInt() === 0n) {
-        showError("Amount to close must be greater than 0");
-        return;
-    }
-
-    // Show popup immediately when user clicks the button
-    showTransactionPopup("Close Short position");
-
-    // Disable all buttons immediately before wallet interaction
-    disableTransactionButtons();
-
-    try {
-        setGas(DEFAULT_GAS_AMOUNT);
-        await market.withdrawShort(currentShortCloseAmount);
-        resetShortCloseAmount();
-    } catch (e: any) {
-        onTransactionSentFailure(e, "Failed to close short position");
-    }
-}
+// ---------- Wallet Operations ----------
 
 /**
  * Request faucet
@@ -206,6 +47,7 @@ export async function requestFaucet(): Promise<void> {
     }
 
     // Show popup immediately when user clicks the button
+    beginTransaction({ kind: "faucet", amount: "" });
     showTransactionPopup("Faucet request");
 
     // Disable all buttons immediately before wallet interaction
@@ -237,6 +79,7 @@ export async function wrapCspr(): Promise<void> {
     const attachedValue = new (await import("casper-delta-wasm-client")).U512(amountU512.toString());
 
     // Show popup immediately when user clicks the button
+    beginTransaction({ kind: "wrap", amount: `${formatDisplay(amount)} CSPR` });
     showTransactionPopup("Wrap CSPR");
 
     // Disable all buttons immediately before wallet interaction
@@ -277,11 +120,12 @@ export async function unwrapCspr(): Promise<void> {
     }
 
     if (amount.gt(balances.wcspr)) {
-        showError(`Insufficient WCSPR balance. You have ${formatNumber(balances.wcspr)} WCSPR.`);
+        showError(`Not enough WCSPR. You have ${formatWcspr(balances.wcspr)}.`);
         return;
     }
 
     // Show popup immediately when user clicks the button
+    beginTransaction({ kind: "unwrap", amount: formatWcspr(amount) });
     showTransactionPopup("Unwrap CSPR");
 
     // Disable all buttons immediately before wallet interaction
@@ -311,5 +155,5 @@ export function setUnwrapMax(): void {
     }
 
     // Set the unwrap amount input to the maximum WCSPR balance
-    dom.unwrapAmountInput.value = formatNumber(balances.wcspr);
+    dom.unwrapAmountInput.value = formatInputAmount(balances.wcspr.toBigInt());
 }

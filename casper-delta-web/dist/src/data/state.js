@@ -18,11 +18,6 @@ export let marketState = null;
 export let consolidatedData = null;
 export let marketAllowanceValue = null;
 export let csprBalance = null;
-// Position closing state
-export let currentLongClosePercentage = 0;
-export let currentShortClosePercentage = 0;
-export let currentLongCloseAmount = null;
-export let currentShortCloseAmount = null;
 // ---------- State Setters ----------
 // These functions allow other modules to update the application state
 export function setConnected(value) {
@@ -63,16 +58,4 @@ export function setMarketAllowanceValue(value) {
 }
 export function setCsprBalance(value) {
     csprBalance = value;
-}
-export function setCurrentLongClosePercentage(value) {
-    currentLongClosePercentage = value;
-}
-export function setCurrentShortClosePercentage(value) {
-    currentShortClosePercentage = value;
-}
-export function setCurrentLongCloseAmount(value) {
-    currentLongCloseAmount = value;
-}
-export function setCurrentShortCloseAmount(value) {
-    currentShortCloseAmount = value;
 }

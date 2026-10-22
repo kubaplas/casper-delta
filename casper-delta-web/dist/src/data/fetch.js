@@ -2,10 +2,13 @@ import { setGas, Address, U256 } from "casper-delta-wasm-client";
 import { HIGH_GAS_AMOUNT } from "../config.js";
 import * as dom from "../dom.js";
 import { showError } from "../ui/modals.js";
-import { formatNumber, formatDollarPrice, formatAllowance } from "../ui/formatters.js";
-import { showAllLoaders, hideAllLoaders } from "../ui/loaders.js";
+import { formatDisplay, formatWcspr, formatDollarPrice, formatAllowance } from "../ui/formatters.js";
+import { showAllLoaders, hideAllLoaders, setMarketLoading } from "../ui/loaders.js";
 import { connected, address, market, client, consolidatedData, setBalances, setMarketState, setConsolidatedData, setMarketAllowanceValue, setCsprBalance, } from "./state.js";
-import { resetLongCloseAmount, resetShortCloseAmount, updateCloseButtonsAvailability } from "../trading/positions.js";
+import { renderTradePanel, setAccountUnavailableReason } from "../trading/tradePanel.js";
+import { getErrorDescription } from "../config.js";
+// The market reverts with PriceFeedError (8011) when the oracle has missed too many updates.
+const PRICE_FEED_STALE = /User\(8011\)/;
 // ---------- Request Helper Functions ----------
 /**
  * Simple delay helper for rate limiting
@@ -92,6 +95,43 @@ async function executeWithRetry(fn, maxRetries = 3) {
     }
     throw new Error('Max retries exceeded');
 }
+// ---------- Rendering ----------
+/**
+ * Render the market card: price, liquidity per side and the long/short ratio bar.
+ */
+function renderMarketState(state, isPaused = null) {
+    setMarketState(state);
+    dom.currentPriceSpan.textContent = formatDollarPrice(state.price);
+    dom.longLiquiditySpan.textContent = formatDisplay(state.long_liquidity);
+    dom.shortLiquiditySpan.textContent = formatDisplay(state.short_liquidity);
+    const long = state.long_liquidity.toBigInt();
+    const short = state.short_liquidity.toBigInt();
+    const total = long + short;
+    dom.totalMarketValueSpan.textContent = formatDisplay(total);
+    // Basis points keep the split exact enough without floats on huge values.
+    const longBps = total === 0n ? 5000 : Number((long * 10000n) / total);
+    const longPct = longBps / 100;
+    const shortPct = 100 - longPct;
+    const fmtPct = (p) => `${p.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+    dom.ratioLong.style.width = `${longPct}%`;
+    dom.ratioShort.style.width = `${shortPct}%`;
+    dom.longShareSpan.textContent = total === 0n ? "—" : fmtPct(longPct);
+    dom.shortShareSpan.textContent = total === 0n ? "—" : fmtPct(shortPct);
+    dom.ratioBar.setAttribute("aria-label", total === 0n
+        ? "No liquidity yet"
+        : `Long ${fmtPct(longPct)} of liquidity, short ${fmtPct(shortPct)}`);
+    if (isPaused !== null) {
+        dom.marketPausedBadge.classList.toggle("hidden", !isPaused);
+    }
+}
+function clearMarketState() {
+    dom.currentPriceSpan.textContent = "—";
+    dom.longLiquiditySpan.textContent = "—";
+    dom.shortLiquiditySpan.textContent = "—";
+    dom.totalMarketValueSpan.textContent = "—";
+    dom.longShareSpan.textContent = "—";
+    dom.shortShareSpan.textContent = "—";
+}
 // ---------- Data Fetching Functions ----------
 // Guard flags to prevent re-entrant refresh calls
 let isRefreshingAllData = false;
@@ -111,15 +151,8 @@ export async function refreshAllDataConsolidated() {
         return;
     }
     isRefreshingAllData = true;
-    // Show all loaders
     showAllLoaders();
     try {
-        // Get caller address from state (set during onConnect)
-        if (!address) {
-            console.warn("No address available for data fetch");
-            setFallbackValues();
-            return;
-        }
         // Convert public key string to Address type
         // The address from cspr.click is a raw public key hex string
         const caller = Address.fromPublicKey(address);
@@ -127,30 +160,32 @@ export async function refreshAllDataConsolidated() {
         setGas(HIGH_GAS_AMOUNT);
         // Single call to get all data
         const addressMarketState = await executeWithRetry(() => market.getAddressMarketState(caller));
-        // Store the consolidated data
         setConsolidatedData({
             addressMarketState,
             lastUpdated: Date.now()
         });
-        // Update all UI elements from the consolidated data
+        setAccountUnavailableReason(null);
         updateUIFromConsolidatedData();
     }
     catch (e) {
         console.error("Failed to fetch consolidated data:", e);
-        // Handle rate limiting more gracefully
         if (e.message && e.message.includes('429')) {
             showError("Rate limited - please wait a moment before refreshing");
+        }
+        else if (PRICE_FEED_STALE.test(e.message || "")) {
+            setAccountUnavailableReason("Trading paused: price feed out of date");
+            showError(`${getErrorDescription(8011)}. Your funds are safe; please try again later.`);
         }
         else {
             showError(`Failed to fetch data: ${e.message || e}`);
         }
-        // Set fallback values
         setFallbackValues();
     }
     finally {
-        // Hide all loaders and show values immediately (don't wait for CSPR balance)
+        // Show values immediately (don't wait for CSPR balance)
         hideAllLoaders();
         isRefreshingAllData = false;
+        renderTradePanel();
     }
     // Fetch native CSPR balance separately (non-blocking for UI)
     refreshCsprBalance().catch(e => console.warn("Failed to fetch CSPR balance:", e));
@@ -159,59 +194,31 @@ export async function refreshAllDataConsolidated() {
  * Refresh market state only (for read-only mode)
  */
 export async function refreshMarketStateOnly() {
-    // Prevent re-entrant calls
     if (isRefreshingMarketState) {
         console.log("Market state refresh already in progress, skipping duplicate call");
         return;
     }
     isRefreshingMarketState = true;
-    // Show only market state loaders
-    dom.currentPriceSpan.classList.add("hidden");
-    dom.longLiquiditySpan.classList.add("hidden");
-    dom.shortLiquiditySpan.classList.add("hidden");
-    dom.totalMarketValueSpan.classList.add("hidden");
-    dom.priceLoader.classList.remove("hidden");
-    dom.longLiquidityLoader.classList.remove("hidden");
-    dom.shortLiquidityLoader.classList.remove("hidden");
-    dom.totalMarketValueLoader.classList.remove("hidden");
+    setMarketLoading(true);
     try {
-        // Set higher gas limit for market data fetching
         setGas(HIGH_GAS_AMOUNT);
         const marketState = await executeWithRetry(() => market.getMarketState());
-        setMarketState(marketState);
-        dom.currentPriceSpan.textContent = formatDollarPrice(marketState.price);
-        dom.longLiquiditySpan.textContent = formatNumber(marketState.long_liquidity);
-        dom.shortLiquiditySpan.textContent = formatNumber(marketState.short_liquidity);
-        // Compute and display total market value
-        const totalMarketValue = marketState.long_liquidity.add(marketState.short_liquidity);
-        dom.totalMarketValueSpan.textContent = formatNumber(totalMarketValue) + " WCSPR";
+        renderMarketState(marketState);
     }
     catch (e) {
         console.error("Failed to fetch market state:", e);
-        // Handle rate limiting more gracefully
         if (e.message && e.message.includes('429')) {
             showError("Rate limited - please wait a moment before refreshing");
         }
         else {
             showError("Failed to fetch market state");
         }
-        // Set fallback values
-        dom.currentPriceSpan.textContent = "—";
-        dom.longLiquiditySpan.textContent = "—";
-        dom.shortLiquiditySpan.textContent = "—";
-        dom.totalMarketValueSpan.textContent = "—";
+        clearMarketState();
     }
     finally {
-        // Hide loaders and show values
-        dom.currentPriceSpan.classList.remove("hidden");
-        dom.longLiquiditySpan.classList.remove("hidden");
-        dom.shortLiquiditySpan.classList.remove("hidden");
-        dom.totalMarketValueSpan.classList.remove("hidden");
-        dom.priceLoader.classList.add("hidden");
-        dom.longLiquidityLoader.classList.add("hidden");
-        dom.shortLiquidityLoader.classList.add("hidden");
-        dom.totalMarketValueLoader.classList.add("hidden");
+        setMarketLoading(false);
         isRefreshingMarketState = false;
+        renderTradePanel();
     }
 }
 /**
@@ -228,10 +235,9 @@ export async function refreshCsprBalance() {
         const addressObj = Address.fromPublicKey(address);
         const balance = await executeWithRetry(() => client.getBalance(addressObj));
         // Balance is returned as U512 in motes (smallest unit)
-        const balanceInMotes = balance.toString();
-        const csprBalanceU256 = new U256(balanceInMotes);
+        const csprBalanceU256 = new U256(balance.toString());
         setCsprBalance(csprBalanceU256);
-        dom.csprBalanceSpan.textContent = formatNumber(csprBalanceU256);
+        dom.csprBalanceSpan.textContent = formatDisplay(csprBalanceU256);
     }
     catch (e) {
         console.error("Failed to fetch CSPR balance:", e);
@@ -243,87 +249,39 @@ export async function refreshCsprBalance() {
  * Update UI from consolidated data
  */
 function updateUIFromConsolidatedData() {
-    if (!consolidatedData)
-        return;
-    const data = consolidatedData.addressMarketState;
+    const data = consolidatedData?.addressMarketState;
     if (!data) {
         console.error("addressMarketState is undefined in consolidatedData");
         return;
     }
-    // Update market state from consolidated data
-    setMarketState(data.marketState);
-    dom.currentPriceSpan.textContent = formatDollarPrice(data.marketState.price);
-    dom.longLiquiditySpan.textContent = formatNumber(data.marketState.long_liquidity) + " WCSPR";
-    dom.shortLiquiditySpan.textContent = formatNumber(data.marketState.short_liquidity) + " WCSPR";
-    const totalMarketValue = data.marketState.long_liquidity.add(data.marketState.short_liquidity);
-    dom.totalMarketValueSpan.textContent = formatNumber(totalMarketValue) + " WCSPR";
-    // Update balances from consolidated data
+    renderMarketState(data.marketState, data.isPaused);
     setBalances({
         wcspr: data.wcspr_balance,
         longToken: data.long_token_balance,
         shortToken: data.short_token_balance
     });
-    dom.wcsprBalanceSpan.textContent = formatNumber(data.wcspr_balance) + " WCSPR";
-    dom.wcsprBalanceUnwrap.textContent = formatNumber(data.wcspr_balance);
-    // Calculate available WCSPR (minimum of balance and allowance)
-    const availableWcspr = data.wcspr_balance.lt(data.market_allowance) ? data.wcspr_balance : data.market_allowance;
-    // Update position-specific WCSPR balances with available amount
-    dom.wcsprBalanceLong.textContent = formatNumber(availableWcspr) + " WCSPR";
-    dom.wcsprBalanceShort.textContent = formatNumber(availableWcspr) + " WCSPR";
-    // Set click-to-fill for open positions (available WCSPR amount)
-    dom.wcsprBalanceLong.onclick = () => {
-        try {
-            dom.longOpenAmountInput.value = formatNumber(availableWcspr);
-        }
-        catch { }
-    };
-    dom.wcsprBalanceShort.onclick = () => {
-        try {
-            dom.shortOpenAmountInput.value = formatNumber(availableWcspr);
-        }
-        catch { }
-    };
-    // Update portfolio position values in WCSPR
-    dom.longTokenBalancePortfolio.textContent = `${formatNumber(data.long_position_value)} WCSPR`;
-    dom.shortTokenBalancePortfolio.textContent = `${formatNumber(data.short_position_value)} WCSPR`;
-    // Update position value displays in closing sections
-    dom.longPositionValueDisplay.textContent = `${formatNumber(data.long_position_value)} WCSPR`;
-    dom.shortPositionValueDisplay.textContent = `${formatNumber(data.short_position_value)} WCSPR`;
-    // Reset closing amounts when position values change
-    resetLongCloseAmount();
-    resetShortCloseAmount();
-    // Update close buttons availability based on token balances
-    updateCloseButtonsAvailability();
-    // Update market allowance
-    dom.marketAllowanceSpan.textContent = formatAllowance(data.market_allowance);
-    // For overview: show balance if allowed >= balance, otherwise show allowed amount
-    const allowedDisplay = !data.market_allowance.lt(data.wcspr_balance)
-        ? formatNumber(data.wcspr_balance)
-        : formatAllowance(data.market_allowance);
-    dom.marketAllowanceOverview.textContent = allowedDisplay + " WCSPR";
     setMarketAllowanceValue(data.market_allowance);
-    // Update position values (WCSPR balance + long/short values)
-    const totalValueWithWcspr = data.total_position_value.add(data.wcspr_balance);
-    dom.totalPositionValueSpan.textContent = formatNumber(totalValueWithWcspr) + " WCSPR";
+    dom.wcsprBalanceSpan.textContent = formatWcspr(data.wcspr_balance);
+    dom.wcsprBalanceUnwrap.textContent = formatDisplay(data.wcspr_balance);
+    dom.longPositionValue.textContent = formatWcspr(data.long_position_value);
+    dom.shortPositionValue.textContent = formatWcspr(data.short_position_value);
+    dom.marketAllowanceSpan.textContent = formatAllowance(data.market_allowance);
+    // Total = free WCSPR + value of both positions
+    dom.totalPositionValueSpan.textContent = formatWcspr(data.total_position_value.add(data.wcspr_balance));
 }
 /**
- * Set fallback values for all UI elements
+ * Set fallback values for all account-specific UI elements
  */
 export function setFallbackValues() {
-    // Market state fallbacks
-    dom.currentPriceSpan.textContent = "—";
-    dom.longLiquiditySpan.textContent = "—";
-    dom.shortLiquiditySpan.textContent = "—";
-    // Balance fallbacks
-    dom.wcsprBalanceSpan.textContent = "—";
-    dom.wcsprBalanceUnwrap.textContent = "—";
-    dom.marketAllowanceSpan.textContent = "—";
-    dom.marketAllowanceOverview.textContent = "—";
-    // Position-specific balance fallbacks
-    dom.wcsprBalanceLong.textContent = "—";
-    dom.wcsprBalanceShort.textContent = "—";
-    // Position fallbacks
-    dom.totalPositionValueSpan.textContent = "—";
+    [
+        dom.wcsprBalanceSpan,
+        dom.wcsprBalanceUnwrap,
+        dom.longPositionValue,
+        dom.shortPositionValue,
+        dom.totalPositionValueSpan,
+        dom.marketAllowanceSpan,
+        dom.csprBalanceSpan,
+    ].forEach(el => { el.textContent = "—"; });
 }
 /**
  * Refresh all application data.

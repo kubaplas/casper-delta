@@ -20,10 +20,6 @@ export const EXPLORER_BASE = window.EXPLORER_BASE;
 export function isProductionMode() {
     return APP_MODE === 'production';
 }
-export function isMarketGraphVisible() {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('graph') === 'true';
-}
 // UI and API configuration
 export const TOKEN_DECIMALS = 9;
 export const DEFAULT_GAS_AMOUNT = BigInt(5000000000); // 5 CSPR
@@ -50,7 +46,7 @@ export function getErrorDescription(code) {
         // Token/Balance errors
         60001: "Insufficient balance",
         60002: "Insufficient allowance",
-        60000: "Cannot target yourself",
+        60003: "Cannot target yourself",
         // Ownership errors
         20000: "Owner not set",
         20001: "Caller is not the owner",
@@ -85,8 +81,14 @@ export function getErrorDescription(code) {
         8008: "Long token contract not a caller on withdrawal",
         8009: "Short token contract not a caller on withdrawal",
         8010: "System misconfigured",
-        8011: "Price feed error",
+        8011: "The price feed is out of date, so trading is paused until it updates",
         8401: "Unauthorized operation",
+        // Position token errors
+        9001: "Position token misconfigured",
+        9002: "Position tokens can't be transferred to other accounts",
+        9401: "Unauthorized operation",
+        // Pause errors
+        21001: "The market is paused",
         // Faucet errors
         10001: "Only transfer manager can transfer funds",
         10002: "Faucet already used - you can only claim WCSPR once",
