@@ -56,26 +56,6 @@ export function formatWcspr(value) {
     return `${formatDisplay(value)} WCSPR`;
 }
 /**
- * Formatter for allowance values that shows "MAX" for very large amounts
- */
-export function formatAllowance(value, decimals = TOKEN_DECIMALS) {
-    try {
-        // Check if this is the max approval value we use (2^128 - 1)
-        const maxApprovalValue = "340282366920938463463374607431768211455";
-        const valueString = value.toString();
-        // If it's the exact max value or any value larger than 10^30, show as MAX
-        if (valueString === maxApprovalValue || valueString.length > 30) {
-            return "Unlimited";
-        }
-        // For normal values, use standard formatting
-        return formatDisplay(value, decimals);
-    }
-    catch (e) {
-        console.error("Error formatting allowance:", e);
-        return formatNumber(value, decimals);
-    }
-}
-/**
  * Formatter specifically for dollar prices (WCSPR price in USD)
  * Simple implementation showing 3 significant decimals in the output.
  */

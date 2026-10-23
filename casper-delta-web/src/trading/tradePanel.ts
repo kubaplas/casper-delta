@@ -5,7 +5,7 @@ import { showError } from "../ui/modals.js";
 import { sanitizeNumericInput } from "../ui/utils.js";
 import { formatDisplay, formatWcspr, formatInputAmount, parseAmountToBigInt } from "../ui/formatters.js";
 import { showTransactionPopup, disableTransactionButtons, currentTransaction } from "../transactions/monitor.js";
-import { onTransactionSentFailure, setTransactionOutcomeHandler } from "../transactions/handlers.js";
+import { onTransactionSentFailure, setTransactionOutcomeHandler, checkSendResult } from "../transactions/handlers.js";
 import { transactionPreCheck } from "./operations.js";
 import { connect } from "../wallet/connection.js";
 import { connected, market, wcspr, consolidatedData, marketState, csprBalance } from "../data/state.js";
@@ -68,6 +68,14 @@ let activePct: number | null = null;
 // one is started automatically, as long as the user hasn't changed the trade in the meantime.
 let flow: { side: Side; amount: bigint; lastStep: Action["kind"]; startedAt: number } | null = null;
 const FLOW_TIMEOUT_MS = 10 * 60 * 1000;
+// False until startup has finished (clients loaded, wallet session restored or not).
+let ready = false;
+
+export function setTradePanelReady(): void {
+    ready = true;
+    renderTradePanel();
+}
+
 // Why account data couldn't be loaded (e.g. stale price feed); shown on the button instead of "Loading…".
 let accountUnavailableReason: string | null = null;
 
@@ -146,6 +154,7 @@ function tokensToClose(account: SideAccount, wcsprValue: bigint): bigint {
  * so the button can never run a stale action.
  */
 function resolveAction(): Action {
+    if (!ready) return { kind: "disabled", label: "Loading…" };
     if (!connected) return { kind: "sign-in" };
     if (currentTransaction) return { kind: "disabled", label: "Transaction in progress…" };
 
@@ -382,7 +391,7 @@ async function approve(amount: bigint): Promise<void> {
     disableTransactionButtons();
     try {
         setGas(DEFAULT_GAS_AMOUNT);
-        await wcspr.approve(new Address(CONTRACT_ADDRESSES.market), new U256(approval.toString()));
+        checkSendResult(await wcspr.approve(new Address(CONTRACT_ADDRESSES.market), new U256(approval.toString())));
     } catch (e: any) {
         onTransactionSentFailure(e, "Failed to approve the market");
     }
@@ -398,7 +407,7 @@ async function wrapForTrade(amount: bigint): Promise<void> {
     try {
         setGas(DEFAULT_GAS_AMOUNT);
         // The amount stays in the input: once the wrap lands, the button moves on to the next step.
-        await wcspr.deposit(new U512(amount.toString()));
+        checkSendResult(await wcspr.deposit(new U512(amount.toString())));
     } catch (e: any) {
         onTransactionSentFailure(e, "Failed to wrap CSPR");
     }
@@ -414,7 +423,7 @@ async function openPosition(amount: bigint): Promise<void> {
     try {
         setGas(DEFAULT_GAS_AMOUNT);
         const value = new U256(amount.toString());
-        await (tradedSide === "long" ? market.depositLong(value) : market.depositShort(value));
+        checkSendResult(await (tradedSide === "long" ? market.depositLong(value) : market.depositShort(value)));
         clearAmount();
     } catch (e: any) {
         onTransactionSentFailure(e, `Failed to open ${tradedSide} position`);
@@ -431,7 +440,7 @@ async function closePosition(tokens: bigint): Promise<void> {
     try {
         setGas(DEFAULT_GAS_AMOUNT);
         const value = new U256(tokens.toString());
-        await (tradedSide === "long" ? market.withdrawLong(value) : market.withdrawShort(value));
+        checkSendResult(await (tradedSide === "long" ? market.withdrawLong(value) : market.withdrawShort(value)));
         clearAmount();
     } catch (e: any) {
         onTransactionSentFailure(e, `Failed to close ${tradedSide} position`);

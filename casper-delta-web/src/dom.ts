@@ -29,6 +29,7 @@ export const ratioLong = byId<HTMLDivElement>("ratio-long");
 export const ratioShort = byId<HTMLDivElement>("ratio-short");
 
 // Account card
+export const accountLoading = byId<HTMLDivElement>("account-loading");
 export const accountSignedOut = byId<HTMLDivElement>("account-signed-out");
 export const accountSignedIn = byId<HTMLDivElement>("account-signed-in");
 export const accountSignInBtn = byId<HTMLButtonElement>("account-sign-in");
@@ -36,8 +37,6 @@ export const wcsprBalanceSpan = byId<HTMLDivElement>("wcspr-balance");
 export const longPositionValue = byId<HTMLDivElement>("long-position-value");
 export const shortPositionValue = byId<HTMLDivElement>("short-position-value");
 export const totalPositionValueSpan = byId<HTMLDivElement>("total-position-value");
-export const allowanceLine = byId<HTMLSpanElement>("allowance-line");
-export const marketAllowanceSpan = byId<HTMLSpanElement>("market-allowance");
 
 // Recent activity card
 export const activitySection = byId<HTMLElement>("activity-section");

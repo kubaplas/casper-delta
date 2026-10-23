@@ -114,7 +114,8 @@
   }
 
   /* Placeholder shown in place of a value while it loads; keeps the value's box so nothing shifts. */
+  /* inline-block + min width so a placeholder on a short value ("—") is still visible. */
   .skeleton {
-    @apply animate-pulse rounded-md bg-slate-200 text-transparent dark:bg-slate-800;
+    @apply inline-block min-w-16 animate-pulse rounded-md bg-slate-200 text-transparent select-none dark:bg-slate-800;
   }
 }

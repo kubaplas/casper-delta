@@ -4,7 +4,7 @@ import * as dom from "../dom.js";
 import { showError, clearError, hideTransaction } from "../ui/modals.js";
 import { parseAmount, formatInputAmount, formatWcspr, formatDisplay } from "../ui/formatters.js";
 import { showTransactionPopup, disableTransactionButtons } from "../transactions/monitor.js";
-import { onTransactionSentFailure } from "../transactions/handlers.js";
+import { onTransactionSentFailure, checkSendResult } from "../transactions/handlers.js";
 import { connected, address, wcspr, balances } from "../data/state.js";
 import { beginTransaction } from "../data/txHistory.js";
 import { currentTransaction } from "../transactions/monitor.js";
@@ -45,7 +45,7 @@ export async function requestFaucet() {
     disableTransactionButtons();
     try {
         setGas(DEFAULT_GAS_AMOUNT);
-        await wcspr.faucet();
+        checkSendResult(await wcspr.faucet());
     }
     catch (e) {
         onTransactionSentFailure(e, "Failed to request faucet");
@@ -75,7 +75,7 @@ export async function wrapCspr() {
         setGas(DEFAULT_GAS_AMOUNT);
         // Check if wcspr is WrappedNativeTokenWasmClient (has deposit method)
         if ('deposit' in wcspr && typeof wcspr.deposit === 'function') {
-            await wcspr.deposit(attachedValue);
+            checkSendResult(await wcspr.deposit(attachedValue));
             dom.wrapAmountInput.value = "";
         }
         else {
@@ -116,7 +116,7 @@ export async function unwrapCspr() {
         setGas(DEFAULT_GAS_AMOUNT);
         // Check if wcspr is WrappedNativeTokenWasmClient (has withdraw method)
         if ('withdraw' in wcspr && typeof wcspr.withdraw === 'function') {
-            await wcspr.withdraw(amount);
+            checkSendResult(await wcspr.withdraw(amount));
             dom.unwrapAmountInput.value = "";
         }
         else {

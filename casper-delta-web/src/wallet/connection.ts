@@ -3,6 +3,7 @@ import { setConnected, setAddress, setBalances, setConsolidatedData, client, con
 import { refreshAllData, refreshMarketStateOnly, setFallbackValues } from "../data/fetch.js";
 import { hideTransaction } from "../ui/modals.js";
 import { renderTradePanel } from "../trading/tradePanel.js";
+import { setAccountLoading, setCsprLoading } from "../ui/loaders.js";
 import { setHistoryAccount } from "../data/txHistory.js";
 
 // ---------- Wallet Connection State ----------
@@ -39,6 +40,9 @@ export async function onConnect(publicKey: string, skipDataLoad: boolean = false
     setConsolidatedData(null);
     setBalances(null);
     setFallbackValues();
+    // Placeholders until the account data arrives (refreshAllData clears them).
+    setAccountLoading(true);
+    setCsprLoading(true);
 
     showSignedInLayout();
 
@@ -91,9 +95,9 @@ export async function disconnect(): Promise<void> {
 function showSignedInLayout(): void {
     dom.connectBtn.classList.add("hidden");
     dom.disconnectSection.classList.remove("hidden");
+    dom.accountLoading.classList.add("hidden");
     dom.accountSignedOut.classList.add("hidden");
     dom.accountSignedIn.classList.remove("hidden");
-    dom.allowanceLine.classList.remove("hidden");
     dom.walletTools.classList.remove("hidden");
     dom.activitySection.classList.remove("hidden");
     renderTradePanel();
@@ -107,9 +111,11 @@ export function enableDisconnectedMode(): void {
     dom.connectBtn.classList.remove("hidden");
     dom.disconnectSection.classList.add("hidden");
     dom.addressDropdownMenu.classList.add("hidden");
+    dom.accountLoading.classList.add("hidden");
     dom.accountSignedOut.classList.remove("hidden");
     dom.accountSignedIn.classList.add("hidden");
-    dom.allowanceLine.classList.add("hidden");
+    setAccountLoading(false);
+    setCsprLoading(false);
     dom.walletTools.classList.add("hidden");
     dom.activitySection.classList.add("hidden");
     renderTradePanel();

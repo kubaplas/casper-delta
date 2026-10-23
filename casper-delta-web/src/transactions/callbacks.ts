@@ -145,6 +145,16 @@ export function setupCsprClickCallbacks(): void {
         await handleSignIn(eventData?.account?.public_key);
     });
 
+    // The wallet itself disconnected from the site (e.g. the user revoked access in Casper
+    // Wallet). The docs require ending the app session; otherwise every send() would fail.
+    csprclick.on('csprclick:disconnected', (eventData: any) => {
+        console.log("[callbacks] csprclick:disconnected event, provider:", eventData?.provider ?? eventData);
+        knownActivePublicKey = null;
+        if (onDisconnectFn) {
+            onDisconnectFn();
+        }
+    });
+
     csprclick.on('csprclick:signed_out', () => {
         console.log("[callbacks] csprclick:signed_out event");
         knownActivePublicKey = null;

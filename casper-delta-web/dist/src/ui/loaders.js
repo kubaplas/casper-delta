@@ -6,14 +6,16 @@ const marketValues = [
     dom.longLiquiditySpan,
     dom.shortLiquiditySpan,
     dom.totalMarketValueSpan,
+    dom.longShareSpan,
+    dom.shortShareSpan,
 ];
 const accountValues = [
     dom.wcsprBalanceSpan,
     dom.longPositionValue,
     dom.shortPositionValue,
     dom.totalPositionValueSpan,
-    dom.marketAllowanceSpan,
     dom.tradeAvailableValue,
+    dom.wcsprBalanceUnwrap,
 ];
 function setLoading(elements, loading) {
     elements.forEach(el => {
@@ -23,6 +25,14 @@ function setLoading(elements, loading) {
 }
 export function setMarketLoading(loading) {
     setLoading(marketValues, loading);
+    // The ratio bar pulses empty instead of showing a meaningless 50/50 split.
+    dom.ratioBar.classList.toggle("animate-pulse", loading);
+    dom.ratioLong.classList.toggle("invisible", loading);
+    dom.ratioShort.classList.toggle("invisible", loading);
+}
+/** The native CSPR balance loads after the rest of the account data. */
+export function setCsprLoading(loading) {
+    setLoading([dom.csprBalanceSpan], loading);
 }
 export function setAccountLoading(loading) {
     setLoading(accountValues, loading);

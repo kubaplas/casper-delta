@@ -46,7 +46,7 @@ import { setupCsprClickCallbacks, setOnConnectCallback, setOnDisconnectCallback 
 
 // Trading operations
 import { requestFaucet, wrapCspr, unwrapCspr, setUnwrapMax } from "./trading/operations.js";
-import { initTradePanel, renderTradePanel } from "./trading/tradePanel.js";
+import { initTradePanel, renderTradePanel, setTradePanelReady } from "./trading/tradePanel.js";
 import { initActivity } from "./ui/activity.js";
 
 // Wallet connection
@@ -297,8 +297,8 @@ async function run(): Promise<void> {
 
         applyAppMode();
 
-        // Start in the signed-out layout until a wallet session is restored
-        enableDisconnectedMode();
+        // The page starts in a neutral loading state (placeholders in index.html). The signed-in or
+        // signed-out layout is shown once we know whether CSPR.click restores a wallet session.
 
         // Wait for CSPR.click SDK to be available
         await waitForCsprClick();
@@ -314,11 +314,14 @@ async function run(): Promise<void> {
 
         // Enable the connect button now that everything is loaded
         dom.connectBtn.disabled = false;
-        renderTradePanel();
 
         // Wait for CSPR.click to potentially auto-restore a wallet session.
         // Resolves immediately if onSignedIn already fired, or after 2s timeout.
         await waitForWalletRestore();
+        if (!walletRestoredDuringInit) {
+            enableDisconnectedMode();
+        }
+        setTradePanelReady();
 
         // Make exactly one data call based on connection state.
         if (walletRestoredDuringInit) {
@@ -353,7 +356,9 @@ async function run(): Promise<void> {
             }
         } else {
             showError(`Initialization failed: ${errorMessage}`);
+            enableDisconnectedMode();
         }
+        setTradePanelReady();
 
     }
 }

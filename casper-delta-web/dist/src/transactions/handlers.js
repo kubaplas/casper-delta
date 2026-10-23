@@ -1,7 +1,8 @@
+import { TransactionStatus } from "casper-delta-wasm-client";
 import * as dom from "../dom.js";
 import { getErrorDescription } from "../config.js";
 import { showError, showErrorWithTransaction, showTransaction } from "../ui/modals.js";
-import { enableTransactionButtons, cleanup, hideTransactionPopup, setCurrentTransaction } from "./monitor.js";
+import { enableTransactionButtons, cleanup, hideTransactionPopup, setCurrentTransaction, currentTransaction } from "./monitor.js";
 import { finishTransaction, abandonTransaction } from "../data/txHistory.js";
 // Injected from main.ts to break a circular dependency with data/fetch.ts
 let refreshAllData;
@@ -229,4 +230,38 @@ export function onTransactionSentFailure(error, message) {
         raw: String(error),
     });
     showError(`${message}: ${error.message || error}`);
+}
+/**
+ * Inspect what `send()` resolved with. CSPR.click follows a sent transaction over a websocket; if
+ * that connection fails or closes early, `send()` resolves with status "sent" (sometimes with
+ * "WebSocket error") and no further status update ever arrives. Without this check the progress
+ * popup would wait for the 3-minute fallback timeout.
+ */
+export function checkSendResult(result) {
+    if (!result || result.status !== TransactionStatus.SENT)
+        return;
+    const hash = result.txHash;
+    // Only act if we're still waiting for this very transaction (no final update was handled).
+    if (!hash || !currentTransaction || currentTransaction.hash !== hash)
+        return;
+    console.warn("[tx] Lost live tracking of transaction", hash, result.error || "");
+    dom.txProgressBar.style.width = "100%";
+    dom.txProgressBar.classList.remove("from-orange-500", "to-orange-600");
+    dom.txProgressBar.classList.add("from-yellow-500", "to-yellow-600");
+    dom.txProgressSpinner.classList.add("hidden");
+    dom.txProgressStatus.textContent = "Status unavailable";
+    dom.txProgressTime.textContent = "The transaction was sent, but its result couldn't be followed";
+    // The entry stays "pending" in the activity list and links to the explorer.
+    abandonTransaction();
+    setCurrentTransaction(null);
+    showErrorWithTransaction("Your transaction was sent, but the live connection that reports its result was lost. " +
+        "It may still succeed; check the explorer. Balances will refresh shortly.", hash);
+    showTransaction(hash);
+    enableTransactionButtons();
+    setTimeout(cleanup, 500);
+    onTransactionOutcome?.(false);
+    // Blocks are ~8 seconds apart on Casper 2.0; refresh once the transaction has likely landed.
+    setTimeout(() => {
+        refreshAllData?.().catch(e => console.warn("Refresh after lost tracking failed:", e));
+    }, 30000);
 }

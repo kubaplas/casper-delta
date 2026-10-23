@@ -2,8 +2,8 @@ import { setGas, Address, U256 } from "casper-delta-wasm-client";
 import { HIGH_GAS_AMOUNT } from "../config.js";
 import * as dom from "../dom.js";
 import { showError } from "../ui/modals.js";
-import { formatDisplay, formatWcspr, formatDollarPrice, formatAllowance } from "../ui/formatters.js";
-import { showAllLoaders, hideAllLoaders, setMarketLoading } from "../ui/loaders.js";
+import { formatDisplay, formatWcspr, formatDollarPrice } from "../ui/formatters.js";
+import { showAllLoaders, hideAllLoaders, setMarketLoading, setCsprLoading } from "../ui/loaders.js";
 import { connected, address, market, client, consolidatedData, setBalances, setMarketState, setConsolidatedData, setMarketAllowanceValue, setCsprBalance, } from "./state.js";
 import { renderTradePanel, setAccountUnavailableReason } from "../trading/tradePanel.js";
 import { getErrorDescription } from "../config.js";
@@ -152,6 +152,7 @@ export async function refreshAllDataConsolidated() {
     }
     isRefreshingAllData = true;
     showAllLoaders();
+    setCsprLoading(true);
     try {
         // Convert public key string to Address type
         // The address from cspr.click is a raw public key hex string
@@ -226,6 +227,7 @@ export async function refreshMarketStateOnly() {
  */
 export async function refreshCsprBalance() {
     if (!connected || !address) {
+        setCsprLoading(false);
         setCsprBalance(null);
         dom.csprBalanceSpan.textContent = "—";
         return;
@@ -245,6 +247,9 @@ export async function refreshCsprBalance() {
         console.error("Failed to fetch CSPR balance:", e);
         setCsprBalance(null);
         dom.csprBalanceSpan.textContent = "—";
+    }
+    finally {
+        setCsprLoading(false);
     }
 }
 /**
@@ -267,7 +272,6 @@ function updateUIFromConsolidatedData() {
     dom.wcsprBalanceUnwrap.textContent = formatDisplay(data.wcspr_balance);
     dom.longPositionValue.textContent = formatWcspr(data.long_position_value);
     dom.shortPositionValue.textContent = formatWcspr(data.short_position_value);
-    dom.marketAllowanceSpan.textContent = formatAllowance(data.market_allowance);
     // Total = free WCSPR + value of both positions
     dom.totalPositionValueSpan.textContent = formatWcspr(data.total_position_value.add(data.wcspr_balance));
 }
@@ -281,7 +285,6 @@ export function setFallbackValues() {
         dom.longPositionValue,
         dom.shortPositionValue,
         dom.totalPositionValueSpan,
-        dom.marketAllowanceSpan,
         dom.csprBalanceSpan,
     ].forEach(el => { el.textContent = "—"; });
 }

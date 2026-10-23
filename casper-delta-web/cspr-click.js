@@ -13,6 +13,9 @@ window.clickUIOptions = {
 window.clickSDKOptions = {
     appName: window.CSPR_CLICK_APP_NAME,
     appId: window.CSPR_CLICK_APP_ID,
+    // Wallet selection and signing UI inside the page instead of separate pop-up windows. Pop-ups
+    // can be blocked when a step starts without a click (multi-step trades continue on their own).
+    contentMode: 'iframe',
     providers: ['casper-wallet', 'ledger'],
     // Set the node explicitly. Otherwise the SDK takes it from the app settings it downloads,
     // and a wallet session restored on page load can be created before those arrive, leaving

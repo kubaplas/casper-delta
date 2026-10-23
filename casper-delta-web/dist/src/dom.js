@@ -24,6 +24,7 @@ export const ratioBar = byId("ratio-bar");
 export const ratioLong = byId("ratio-long");
 export const ratioShort = byId("ratio-short");
 // Account card
+export const accountLoading = byId("account-loading");
 export const accountSignedOut = byId("account-signed-out");
 export const accountSignedIn = byId("account-signed-in");
 export const accountSignInBtn = byId("account-sign-in");
@@ -31,8 +32,6 @@ export const wcsprBalanceSpan = byId("wcspr-balance");
 export const longPositionValue = byId("long-position-value");
 export const shortPositionValue = byId("short-position-value");
 export const totalPositionValueSpan = byId("total-position-value");
-export const allowanceLine = byId("allowance-line");
-export const marketAllowanceSpan = byId("market-allowance");
 // Recent activity card
 export const activitySection = byId("activity-section");
 export const activityList = byId("activity-list");
