@@ -90,6 +90,9 @@ export function getErrorDescription(code: number): string {
         8012: "The amount is too small to mint any position tokens",
         8013: "This side has no liquidity behind its tokens, so deposits are disabled",
         8014: "The amount exceeds the side's total token supply",
+        8015: "Enter an amount greater than zero",
+        8016: "These tokens are currently worth nothing, so there is nothing to flip",
+        8017: "The price moved before your flip ran; you would have received less than expected. Please try again",
         8401: "Unauthorized operation",
 
         // Position token errors

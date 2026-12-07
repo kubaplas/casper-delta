@@ -33,3 +33,14 @@ Feature: Casper Shorts Competition tests
         Then FeeCollector has 2.5 WCSPR
         Then Alice has 899 WCSPR
         Then MarketContract has 98.5 WCSPR
+
+    Scenario: Flipping a position in competition, without extra allowance
+        Given Admin unpaused the market
+        When Alice uses the faucet
+        And Alice allows MarketContract to spend 300 WCSPR
+        When Alice goes long with 300 WCSPR
+        And Alice flips the whole LONG position
+        Then Alice has 0 LONG
+        And Alice has 295.5224625 SHORT
+        And Alice has 700 WCSPR
+        And MarketContract has 295.5224625 WCSPR

@@ -44,6 +44,7 @@ export const sideShortBtn = byId("side-short");
 export const sideHint = byId("side-hint");
 export const modeOpenBtn = byId("mode-open");
 export const modeCloseBtn = byId("mode-close");
+export const modeFlipBtn = byId("mode-flip");
 export const tradeAmountInput = byId("trade-amount");
 export const tradeAvailableBtn = byId("trade-available");
 export const tradeAvailableLabel = byId("trade-available-label");

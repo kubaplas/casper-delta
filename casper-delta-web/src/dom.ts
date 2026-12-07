@@ -51,6 +51,7 @@ export const sideShortBtn = byId<HTMLButtonElement>("side-short");
 export const sideHint = byId<HTMLParagraphElement>("side-hint");
 export const modeOpenBtn = byId<HTMLButtonElement>("mode-open");
 export const modeCloseBtn = byId<HTMLButtonElement>("mode-close");
+export const modeFlipBtn = byId<HTMLButtonElement>("mode-flip");
 export const tradeAmountInput = byId<HTMLInputElement>("trade-amount");
 export const tradeAvailableBtn = byId<HTMLButtonElement>("trade-available");
 export const tradeAvailableLabel = byId<HTMLSpanElement>("trade-available-label");

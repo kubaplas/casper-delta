@@ -32,6 +32,8 @@ The Market contract has the following functions:
 - deposit_short(&self, amount: U256, price_data: OracleProof)
 - withdraw_long(&self, amount: U256, price_data: OracleProof)
 - withdraw_short(&self, amount: U256, price_data: OracleProof)
+- flip_long_to_short(&mut self, long_token_amount: U256, min_wcspr_out: U256)
+- flip_short_to_long(&mut self, short_token_amount: U256, min_wcspr_out: U256)
 - get_long_balance(&self, addr: Address) -> U256
 - get_short_balance(&self, addr: Address) -> U256
 - get_total_deposit(&self) -> U256
@@ -120,6 +122,15 @@ $T(i+1) = T(i) - W$
 $\Delta L(i+1) = L(i) \times \frac{W}{T(i)}$
 
 $L(i+1) = L(i) - \Delta L$
+
+## Position flip
+
+A flip moves a position to the other side in one transaction: it withdraws $W$
+tokens from one side and deposits the result into the other, at the same price.
+The WCSPR never leaves the market, so no allowance is needed. Both the close
+and the open fee are charged, so a flip costs the same as closing and reopening.
+The transaction reverts when the net amount moved into the other side is below
+`min_wcspr_out` (0 disables the check).
 
 ## Example 1: Price goes up by more then 100%
 

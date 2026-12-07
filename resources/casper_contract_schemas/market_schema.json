@@ -263,6 +263,44 @@
     },
     {
       "struct": {
+        "name": "PositionFlipped",
+        "description": null,
+        "members": [
+          {
+            "name": "user",
+            "description": null,
+            "ty": "Key"
+          },
+          {
+            "name": "from_long",
+            "description": null,
+            "ty": "Bool"
+          },
+          {
+            "name": "tokens_burned",
+            "description": null,
+            "ty": "U256"
+          },
+          {
+            "name": "wcspr_amount",
+            "description": null,
+            "ty": "U256"
+          },
+          {
+            "name": "tokens_minted",
+            "description": null,
+            "ty": "U256"
+          },
+          {
+            "name": "fee_collected",
+            "description": null,
+            "ty": "U256"
+          }
+        ]
+      }
+    },
+    {
+      "struct": {
         "name": "PriceFeedUpdated",
         "description": null,
         "members": [
@@ -508,6 +546,11 @@
       "discriminant": 8002
     },
     {
+      "name": "NothingToFlip",
+      "description": "",
+      "discriminant": 8016
+    },
+    {
       "name": "OwnerNotSet",
       "description": "The owner is not set.",
       "discriminant": 20000
@@ -538,6 +581,16 @@
       "discriminant": 8009
     },
     {
+      "name": "SideWipedOut",
+      "description": "",
+      "discriminant": 8013
+    },
+    {
+      "name": "SlippageExceeded",
+      "description": "",
+      "discriminant": 8017
+    },
+    {
       "name": "TotalDepositNotSet",
       "description": "",
       "discriminant": 8005
@@ -551,6 +604,21 @@
       "name": "UnpausedRequired",
       "description": "Contract needs to be unpaused first.",
       "discriminant": 21001
+    },
+    {
+      "name": "WithdrawExceedsSupply",
+      "description": "",
+      "discriminant": 8014
+    },
+    {
+      "name": "ZeroAmount",
+      "description": "",
+      "discriminant": 8015
+    },
+    {
+      "name": "ZeroTokensMinted",
+      "description": "",
+      "discriminant": 8012
     }
   ],
   "entry_points": [
@@ -608,17 +676,17 @@
     },
     {
       "name": "deposit_long_from",
-      "description": "",
+      "description": "Disabled: it let anyone spend another account's WCSPR allowance. Kept so the",
       "is_mutable": true,
       "arguments": [
         {
-          "name": "sender",
+          "name": "_sender",
           "description": null,
           "ty": "Key",
           "optional": false
         },
         {
-          "name": "wcspr_amount",
+          "name": "_wcspr_amount",
           "description": null,
           "ty": "U256",
           "optional": false
@@ -646,17 +714,17 @@
     },
     {
       "name": "deposit_short_from",
-      "description": "",
+      "description": "Disabled: it let anyone spend another account's WCSPR allowance. Kept so the",
       "is_mutable": true,
       "arguments": [
         {
-          "name": "sender",
+          "name": "_sender",
           "description": null,
           "ty": "Key",
           "optional": false
         },
         {
-          "name": "wcspr_amount",
+          "name": "_wcspr_amount",
           "description": null,
           "ty": "U256",
           "optional": false
@@ -684,7 +752,7 @@
     },
     {
       "name": "withdraw_long_from",
-      "description": "",
+      "description": "Called by the LONG token when a holder transfers LONG to the WCSPR contract.",
       "is_mutable": true,
       "arguments": [
         {
@@ -722,7 +790,7 @@
     },
     {
       "name": "withdraw_short_from",
-      "description": "",
+      "description": "Called by the SHORT token when a holder transfers SHORT to the WCSPR contract.",
       "is_mutable": true,
       "arguments": [
         {
@@ -733,6 +801,50 @@
         },
         {
           "name": "short_token_amount",
+          "description": null,
+          "ty": "U256",
+          "optional": false
+        }
+      ],
+      "return_ty": "Unit",
+      "is_contract_context": true,
+      "access": "public"
+    },
+    {
+      "name": "flip_long_to_short",
+      "description": "Moves `long_token_amount` LONG into SHORT in one transaction. The WCSPR stays in",
+      "is_mutable": true,
+      "arguments": [
+        {
+          "name": "long_token_amount",
+          "description": null,
+          "ty": "U256",
+          "optional": false
+        },
+        {
+          "name": "min_wcspr_out",
+          "description": null,
+          "ty": "U256",
+          "optional": false
+        }
+      ],
+      "return_ty": "Unit",
+      "is_contract_context": true,
+      "access": "public"
+    },
+    {
+      "name": "flip_short_to_long",
+      "description": "Moves `short_token_amount` SHORT into LONG in one transaction.",
+      "is_mutable": true,
+      "arguments": [
+        {
+          "name": "short_token_amount",
+          "description": null,
+          "ty": "U256",
+          "optional": false
+        },
+        {
+          "name": "min_wcspr_out",
           "description": null,
           "ty": "U256",
           "optional": false
@@ -995,6 +1107,10 @@
     {
       "name": "Paused",
       "ty": "Paused"
+    },
+    {
+      "name": "PositionFlipped",
+      "ty": "PositionFlipped"
     },
     {
       "name": "PriceFeedUpdated",

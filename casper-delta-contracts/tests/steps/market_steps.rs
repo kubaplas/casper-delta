@@ -1,5 +1,6 @@
 use cucumber::{then, when};
 use odra::casper_types::U256;
+use odra::prelude::Addressable;
 
 use crate::common::{
     params::{Account, Amount, Price, TokenKind},
@@ -125,4 +126,88 @@ fn market_is_solvent(world: &mut CasperShortsWorld) {
 fn cannot_close(world: &mut CasperShortsWorld, account: Account, amount: Amount, token: TokenKind) {
     let result = world.try_close(account, token, amount.value());
     assert!(result.is_err(), "Closing {:?} should fail", token);
+}
+
+#[when(expr = "{account} flips {amount} {token_kind} to the other side")]
+fn flip(world: &mut CasperShortsWorld, account: Account, amount: Amount, token: TokenKind) {
+    world
+        .try_flip(account, token, amount.value(), U256::zero())
+        .expect("Flip failed");
+}
+
+#[when(expr = "{account} flips the whole {token_kind} position")]
+fn flip_all(world: &mut CasperShortsWorld, account: Account, token: TokenKind) {
+    let amount = world.balance_of(token, account);
+    world
+        .try_flip(account, token, amount, U256::zero())
+        .expect("Flip failed");
+}
+
+#[when(expr = "{account} flips {amount} {token_kind} expecting at least {amount} WCSPR")]
+fn flip_with_minimum(
+    world: &mut CasperShortsWorld,
+    account: Account,
+    amount: Amount,
+    token: TokenKind,
+    minimum: Amount,
+) {
+    world
+        .try_flip(account, token, amount.value(), minimum.value())
+        .expect("Flip failed");
+}
+
+#[then(expr = "{account} cannot flip {amount} {token_kind} to the other side")]
+fn cannot_flip(world: &mut CasperShortsWorld, account: Account, amount: Amount, token: TokenKind) {
+    let result = world.try_flip(account, token, amount.value(), U256::zero());
+    assert!(result.is_err(), "Flipping {:?} should fail", token);
+}
+
+#[then(expr = "{account} cannot flip {amount} {token_kind} expecting at least {amount} WCSPR")]
+fn cannot_flip_with_minimum(
+    world: &mut CasperShortsWorld,
+    account: Account,
+    amount: Amount,
+    token: TokenKind,
+    minimum: Amount,
+) {
+    let result = world.try_flip(account, token, amount.value(), minimum.value());
+    assert!(result.is_err(), "Flipping {:?} should fail", token);
+}
+
+#[then(expr = "{account} tries to close {account}'s {amount} LONG and fails")]
+fn cannot_close_for_other(
+    world: &mut CasperShortsWorld,
+    caller: Account,
+    owner: Account,
+    amount: Amount,
+) {
+    let owner = world.address(owner);
+    world.odra_env.set_caller(world.address(caller));
+    let result = world.market.try_withdraw_long_from(&owner, amount.value());
+    assert!(
+        result.is_err(),
+        "Closing another account's position should fail"
+    );
+}
+
+#[then(expr = "{account} tries to open LONG with {account}'s {amount} WCSPR and fails")]
+fn cannot_open_for_other(
+    world: &mut CasperShortsWorld,
+    caller: Account,
+    owner: Account,
+    amount: Amount,
+) {
+    let owner_address = world.address(owner);
+    world.odra_env.set_caller(owner_address);
+    world
+        .wcspr_token
+        .approve(&world.market.address(), &amount.value());
+    world.odra_env.set_caller(world.address(caller));
+    let result = world
+        .market
+        .try_deposit_long_from(&owner_address, amount.value());
+    assert!(
+        result.is_err(),
+        "Spending another account's allowance should fail"
+    );
 }

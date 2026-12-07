@@ -1,6 +1,6 @@
 use crate::events::{
-    ConfigUpdated, FeeCollected, LongDeposited, LongWithdrawn, PriceFeedUpdated, PriceUpdated,
-    ShortDeposited, ShortWithdrawn,
+    ConfigUpdated, FeeCollected, LongDeposited, LongWithdrawn, PositionFlipped, PriceFeedUpdated,
+    PriceUpdated, ShortDeposited, ShortWithdrawn,
 };
 use crate::market::MarketError::Misconfigured;
 use crate::position_token::PositionTokenContractRef;
@@ -56,7 +56,7 @@ pub struct AddressMarketState {
 #[odra::module(
     events = [
         LongDeposited, ShortDeposited, LongWithdrawn, ShortWithdrawn, PriceUpdated,
-        ConfigUpdated, PriceFeedUpdated, FeeCollected
+        ConfigUpdated, PriceFeedUpdated, FeeCollected, PositionFlipped
     ],
     errors = MarketError
 )]
@@ -150,33 +150,29 @@ impl Market {
         self.deposit_unchecked(&self.env().caller(), Side::Long, wcspr_amount);
     }
 
-    pub fn deposit_long_from(&mut self, sender: &Address, wcspr_amount: U256) {
-        if self.is_long_token(&self.env().caller()) {
-            self.env()
-                .revert(MarketError::LongTokenContractNotACallerOnDeposit);
-        }
-        self.deposit_unchecked(sender, Side::Long, wcspr_amount);
+    /// Disabled: it let anyone spend another account's WCSPR allowance. Kept so the
+    /// entry-point surface of the upgraded contract stays the same.
+    pub fn deposit_long_from(&mut self, _sender: &Address, _wcspr_amount: U256) {
+        self.env().revert(MarketError::Unauthorized);
     }
 
     pub fn deposit_short(&mut self, wcspr_amount: U256) {
         self.deposit_unchecked(&self.env().caller(), Side::Short, wcspr_amount);
     }
 
-    pub fn deposit_short_from(&mut self, sender: &Address, wcspr_amount: U256) {
-        self.update_price();
-        if self.is_short_token(&self.env().caller()) {
-            self.env()
-                .revert(MarketError::ShortTokenContractNotACallerOnDeposit);
-        }
-        self.deposit_unchecked(sender, Side::Short, wcspr_amount);
+    /// Disabled: it let anyone spend another account's WCSPR allowance. Kept so the
+    /// entry-point surface of the upgraded contract stays the same.
+    pub fn deposit_short_from(&mut self, _sender: &Address, _wcspr_amount: U256) {
+        self.env().revert(MarketError::Unauthorized);
     }
 
     pub fn withdraw_long(&mut self, long_token_amount: U256) {
         self.withdrawal_unchecked(&self.env().caller(), Side::Long, long_token_amount);
     }
 
+    /// Called by the LONG token when a holder transfers LONG to the WCSPR contract.
     pub fn withdraw_long_from(&mut self, sender: &Address, long_token_amount: U256) {
-        if self.is_wcspr_token(&self.env().caller()) {
+        if !self.is_long_token(&self.env().caller()) {
             self.env()
                 .revert(MarketError::LongTokenContractNotACallerOnWithdrawal);
         }
@@ -187,12 +183,37 @@ impl Market {
         self.withdrawal_unchecked(&self.env().caller(), Side::Short, short_token_amount);
     }
 
+    /// Called by the SHORT token when a holder transfers SHORT to the WCSPR contract.
     pub fn withdraw_short_from(&mut self, sender: &Address, short_token_amount: U256) {
-        if self.is_wcspr_token(&self.env().caller()) {
+        if !self.is_short_token(&self.env().caller()) {
             self.env()
                 .revert(MarketError::ShortTokenContractNotACallerOnWithdrawal);
         }
         self.withdrawal_unchecked(sender, Side::Short, short_token_amount);
+    }
+
+    /// Moves `long_token_amount` LONG into SHORT in one transaction. The WCSPR stays in
+    /// the market, so no allowance is needed. Charges the close and the open fee, like
+    /// withdrawing and depositing separately. Reverts when the net WCSPR moved into the
+    /// short side is below `min_wcspr_out` (0 disables the check).
+    pub fn flip_long_to_short(&mut self, long_token_amount: U256, min_wcspr_out: U256) {
+        self.flip_unchecked(
+            &self.env().caller(),
+            Side::Long,
+            long_token_amount,
+            min_wcspr_out,
+        );
+    }
+
+    /// Moves `short_token_amount` SHORT into LONG in one transaction.
+    /// See `flip_long_to_short`.
+    pub fn flip_short_to_long(&mut self, short_token_amount: U256, min_wcspr_out: U256) {
+        self.flip_unchecked(
+            &self.env().caller(),
+            Side::Short,
+            short_token_amount,
+            min_wcspr_out,
+        );
     }
 
     pub fn get_market_state(&self) -> MarketState {
@@ -439,6 +460,71 @@ impl Market {
         };
     }
 
+    fn flip_unchecked(
+        &mut self,
+        user: &Address,
+        from: Side,
+        token_amount: U256,
+        min_wcspr_out: U256,
+    ) {
+        self.pauseable.require_not_paused();
+        if token_amount.is_zero() {
+            self.env().revert(MarketError::ZeroAmount);
+        }
+        let to = from.opposite();
+
+        let mut state = self.get_updated_state();
+        let supply = match from {
+            Side::Long => state.long_total_supply,
+            Side::Short => state.short_total_supply,
+        };
+        if token_amount > supply {
+            self.env().revert(MarketError::WithdrawExceedsSupply);
+        }
+        let released = state.on_withdraw(from, token_amount);
+        if released.is_zero() {
+            // Burning tokens for nothing would only destroy their chance of recovering.
+            self.env().revert(MarketError::NothingToFlip);
+        }
+
+        // Close leg, then open leg: the same fees as withdrawing and depositing.
+        let (after_close, close_fee) = self.split_fee(released);
+        let (moved, open_fee) = self.split_fee(after_close);
+        if moved < min_wcspr_out {
+            self.env().revert(MarketError::SlippageExceeded);
+        }
+
+        self.assert_side_not_wiped_out(&state, to);
+        let minted = state.on_deposit(to, moved);
+        if minted.is_zero() {
+            self.env().revert(MarketError::ZeroTokensMinted);
+        }
+        self.set_state(state);
+
+        // Burning checks the user's balance, so a flip above it reverts here.
+        match from {
+            Side::Long => {
+                self.long_token().burn(user, &token_amount);
+                self.short_token().mint(user, &minted);
+            }
+            Side::Short => {
+                self.short_token().burn(user, &token_amount);
+                self.long_token().mint(user, &minted);
+            }
+        }
+        let fee = close_fee + open_fee;
+        self.collect_fee(&fee);
+
+        self.env().emit_event(PositionFlipped {
+            user: *user,
+            from_long: from == Side::Long,
+            tokens_burned: token_amount,
+            wcspr_amount: moved,
+            tokens_minted: minted,
+            fee_collected: fee,
+        });
+    }
+
     // Check if the new price is in fact newer and if so, update the last price.
     // fn handle_and_validate_new_price(&mut self, new: PriceData) {
     //     let current = self.last_price.get_or_revert_with(MarketError::LastPriceNotSet);
@@ -588,5 +674,8 @@ pub enum MarketError {
     ZeroTokensMinted = 8012,
     SideWipedOut = 8013,
     WithdrawExceedsSupply = 8014,
+    ZeroAmount = 8015,
+    NothingToFlip = 8016,
+    SlippageExceeded = 8017,
     Unauthorized = 8401,
 }

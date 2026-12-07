@@ -247,17 +247,17 @@ function getArrayU8FromWasm0(ptr, len) {
     return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
 }
 
+function _assertClass(instance, klass) {
+    if (!(instance instanceof klass)) {
+        throw new Error(`expected instance of ${klass.name}`);
+    }
+}
+
 function passArray8ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 1, 1) >>> 0;
     getUint8ArrayMemory0().set(arg, ptr / 1);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
-}
-
-function _assertClass(instance, klass) {
-    if (!(instance instanceof klass)) {
-        throw new Error(`expected instance of ${klass.name}`);
-    }
 }
 
 export function run() {
@@ -342,7 +342,7 @@ function __wbg_adapter_47(arg0, arg1, arg2) {
     wasm.__wbindgen_export_8(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wbg_adapter_694(arg0, arg1, arg2, arg3) {
+function __wbg_adapter_710(arg0, arg1, arg2, arg3) {
     wasm.__wbindgen_export_9(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
@@ -391,7 +391,7 @@ export const LongOrShort = Object.freeze({
     Short: 1, "1": "Short",
 });
 /**
- * @enum {20002 | 20001 | 8001 | 8004 | 8006 | 8008 | 8010 | 20003 | 8003 | 8002 | 20000 | 21000 | 8011 | 20004 | 8007 | 8009 | 8005 | 8401 | 21001}
+ * @enum {20002 | 20001 | 8001 | 8004 | 8006 | 8008 | 8010 | 20003 | 8003 | 8002 | 8016 | 20000 | 21000 | 8011 | 20004 | 8007 | 8009 | 8013 | 8017 | 8005 | 8401 | 21001 | 8014 | 8015 | 8012}
  */
 export const MarketErrors = Object.freeze({
     /**
@@ -413,6 +413,7 @@ export const MarketErrors = Object.freeze({
     MissingRole: 20003, "20003": "MissingRole",
     NewPriceIsFromTheFuture: 8003, "8003": "NewPriceIsFromTheFuture",
     NewPriceIsTooOld: 8002, "8002": "NewPriceIsTooOld",
+    NothingToFlip: 8016, "8016": "NothingToFlip",
     /**
      * The owner is not set.
      */
@@ -428,12 +429,17 @@ export const MarketErrors = Object.freeze({
     RoleRenounceForAnotherAddress: 20004, "20004": "RoleRenounceForAnotherAddress",
     ShortTokenContractNotACallerOnDeposit: 8007, "8007": "ShortTokenContractNotACallerOnDeposit",
     ShortTokenContractNotACallerOnWithdrawal: 8009, "8009": "ShortTokenContractNotACallerOnWithdrawal",
+    SideWipedOut: 8013, "8013": "SideWipedOut",
+    SlippageExceeded: 8017, "8017": "SlippageExceeded",
     TotalDepositNotSet: 8005, "8005": "TotalDepositNotSet",
     Unauthorized: 8401, "8401": "Unauthorized",
     /**
      * Contract needs to be unpaused first.
      */
     UnpausedRequired: 21001, "21001": "UnpausedRequired",
+    WithdrawExceedsSupply: 8014, "8014": "WithdrawExceedsSupply",
+    ZeroAmount: 8015, "8015": "ZeroAmount",
+    ZeroTokensMinted: 8012, "8012": "ZeroTokensMinted",
 });
 /**
  * @enum {20002 | 20001 | 60003 | 60002 | 60001 | 20003 | 20000 | 20004}
@@ -3142,6 +3148,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
+     * Disabled: it let anyone spend another account's WCSPR allowance. Kept so the
      * @param {Address} sender
      * @param {U256} wcsprAmount
      * @returns {Promise<TransactionResult>}
@@ -3155,6 +3162,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
+     * Disabled: it let anyone spend another account's WCSPR allowance. Kept so the
      * @param {Address} sender
      * @param {U256} wcsprAmount
      * @returns {Promise<TransactionResult>}
@@ -3168,6 +3176,35 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
+     * Moves `long_token_amount` LONG into SHORT in one transaction. The WCSPR stays in
+     * @param {U256} longTokenAmount
+     * @param {U256} minWcsprOut
+     * @returns {Promise<TransactionResult>}
+     */
+    flipLongToShort(longTokenAmount, minWcsprOut) {
+        _assertClass(longTokenAmount, U256);
+        var ptr0 = longTokenAmount.__destroy_into_raw();
+        _assertClass(minWcsprOut, U256);
+        var ptr1 = minWcsprOut.__destroy_into_raw();
+        const ret = wasm.marketwasmclient_flipLongToShort(this.__wbg_ptr, ptr0, ptr1);
+        return takeObject(ret);
+    }
+    /**
+     * Moves `short_token_amount` SHORT into LONG in one transaction.
+     * @param {U256} shortTokenAmount
+     * @param {U256} minWcsprOut
+     * @returns {Promise<TransactionResult>}
+     */
+    flipShortToLong(shortTokenAmount, minWcsprOut) {
+        _assertClass(shortTokenAmount, U256);
+        var ptr0 = shortTokenAmount.__destroy_into_raw();
+        _assertClass(minWcsprOut, U256);
+        var ptr1 = minWcsprOut.__destroy_into_raw();
+        const ret = wasm.marketwasmclient_flipShortToLong(this.__wbg_ptr, ptr0, ptr1);
+        return takeObject(ret);
+    }
+    /**
+     * Called by the LONG token when a holder transfers LONG to the WCSPR contract.
      * @param {Address} sender
      * @param {U256} longTokenAmount
      * @returns {Promise<TransactionResult>}
@@ -3181,6 +3218,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
+     * Called by the SHORT token when a holder transfers SHORT to the WCSPR contract.
      * @param {Address} sender
      * @param {U256} shortTokenAmount
      * @returns {Promise<TransactionResult>}
@@ -3710,6 +3748,155 @@ export class Paused {
     toJson() {
         const ret = wasm.paused_toJson(this.__wbg_ptr);
         return takeObject(ret);
+    }
+}
+
+const PositionFlippedFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_positionflipped_free(ptr >>> 0, 1));
+
+export class PositionFlipped {
+
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        PositionFlippedFinalization.unregister(this);
+        return ptr;
+    }
+
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_positionflipped_free(ptr, 0);
+    }
+    /**
+     * @returns {boolean}
+     */
+    get fromLong() {
+        const ret = wasm.__wbg_get_positionflipped_fromLong(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @param {boolean} arg0
+     */
+    set fromLong(arg0) {
+        wasm.__wbg_set_positionflipped_fromLong(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @returns {U256}
+     */
+    get wcspr_amount() {
+        const ret = wasm.positionflipped_wcspr_amount(this.__wbg_ptr);
+        return U256.__wrap(ret);
+    }
+    /**
+     * @returns {U256}
+     */
+    get fee_collected() {
+        const ret = wasm.positionflipped_fee_collected(this.__wbg_ptr);
+        return U256.__wrap(ret);
+    }
+    /**
+     * @returns {U256}
+     */
+    get tokens_burned() {
+        const ret = wasm.positionflipped_tokens_burned(this.__wbg_ptr);
+        return U256.__wrap(ret);
+    }
+    /**
+     * @returns {U256}
+     */
+    get tokens_minted() {
+        const ret = wasm.positionflipped_tokens_minted(this.__wbg_ptr);
+        return U256.__wrap(ret);
+    }
+    /**
+     * @param {U256} value
+     */
+    set wcspr_amount(value) {
+        _assertClass(value, U256);
+        var ptr0 = value.__destroy_into_raw();
+        wasm.positionflipped_set_wcspr_amount(this.__wbg_ptr, ptr0);
+    }
+    /**
+     * @param {U256} value
+     */
+    set fee_collected(value) {
+        _assertClass(value, U256);
+        var ptr0 = value.__destroy_into_raw();
+        wasm.positionflipped_set_fee_collected(this.__wbg_ptr, ptr0);
+    }
+    /**
+     * @param {U256} value
+     */
+    set tokens_burned(value) {
+        _assertClass(value, U256);
+        var ptr0 = value.__destroy_into_raw();
+        wasm.positionflipped_set_tokens_burned(this.__wbg_ptr, ptr0);
+    }
+    /**
+     * @param {U256} value
+     */
+    set tokens_minted(value) {
+        _assertClass(value, U256);
+        var ptr0 = value.__destroy_into_raw();
+        wasm.positionflipped_set_tokens_minted(this.__wbg_ptr, ptr0);
+    }
+    /**
+     * @param {Address} user
+     * @param {boolean} fromLong
+     * @param {U256} tokensBurned
+     * @param {U256} wcsprAmount
+     * @param {U256} tokensMinted
+     * @param {U256} feeCollected
+     */
+    constructor(user, fromLong, tokensBurned, wcsprAmount, tokensMinted, feeCollected) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            _assertClass(user, Address);
+            var ptr0 = user.__destroy_into_raw();
+            _assertClass(tokensBurned, U256);
+            var ptr1 = tokensBurned.__destroy_into_raw();
+            _assertClass(wcsprAmount, U256);
+            var ptr2 = wcsprAmount.__destroy_into_raw();
+            _assertClass(tokensMinted, U256);
+            var ptr3 = tokensMinted.__destroy_into_raw();
+            _assertClass(feeCollected, U256);
+            var ptr4 = feeCollected.__destroy_into_raw();
+            wasm.positionflipped_new(retptr, ptr0, fromLong, ptr1, ptr2, ptr3, ptr4);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            this.__wbg_ptr = r0 >>> 0;
+            PositionFlippedFinalization.register(this, this.__wbg_ptr, this);
+            return this;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * @returns {Address}
+     */
+    get user() {
+        const ret = wasm.positionflipped_user(this.__wbg_ptr);
+        return Address.__wrap(ret);
+    }
+    /**
+     * @returns {any}
+     */
+    toJson() {
+        const ret = wasm.positionflipped_toJson(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * @param {Address} value
+     */
+    set user(value) {
+        _assertClass(value, Address);
+        var ptr0 = value.__destroy_into_raw();
+        wasm.positionflipped_set_user(this.__wbg_ptr, ptr0);
     }
 }
 
@@ -7666,7 +7853,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wbg_adapter_694(a, state0.b, arg0, arg1);
+                    return __wbg_adapter_710(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -7876,20 +8063,20 @@ function __wbg_get_imports() {
         const ret = false;
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper1699 = function(arg0, arg1, arg2) {
-        const ret = makeClosure(arg0, arg1, 282, __wbg_adapter_38);
+    imports.wbg.__wbindgen_closure_wrapper1754 = function(arg0, arg1, arg2) {
+        const ret = makeClosure(arg0, arg1, 289, __wbg_adapter_38);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper1701 = function(arg0, arg1, arg2) {
-        const ret = makeClosure(arg0, arg1, 282, __wbg_adapter_41);
+    imports.wbg.__wbindgen_closure_wrapper1756 = function(arg0, arg1, arg2) {
+        const ret = makeClosure(arg0, arg1, 289, __wbg_adapter_41);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper4769 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 691, __wbg_adapter_44);
+    imports.wbg.__wbindgen_closure_wrapper4781 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 697, __wbg_adapter_44);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper4898 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 733, __wbg_adapter_47);
+    imports.wbg.__wbindgen_closure_wrapper4909 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 739, __wbg_adapter_47);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_debug_string = function(arg0, arg1) {

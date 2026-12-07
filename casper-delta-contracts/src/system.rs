@@ -227,6 +227,15 @@ pub enum Side {
     Short,
 }
 
+impl Side {
+    pub fn opposite(self) -> Side {
+        match self {
+            Side::Long => Side::Short,
+            Side::Short => Side::Long,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

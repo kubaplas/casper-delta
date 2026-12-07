@@ -72,6 +72,7 @@ export enum MarketErrors {
   MissingRole = 20003,
   NewPriceIsFromTheFuture = 8003,
   NewPriceIsTooOld = 8002,
+  NothingToFlip = 8016,
   /**
    * The owner is not set.
    */
@@ -87,12 +88,17 @@ export enum MarketErrors {
   RoleRenounceForAnotherAddress = 20004,
   ShortTokenContractNotACallerOnDeposit = 8007,
   ShortTokenContractNotACallerOnWithdrawal = 8009,
+  SideWipedOut = 8013,
+  SlippageExceeded = 8017,
   TotalDepositNotSet = 8005,
   Unauthorized = 8401,
   /**
    * Contract needs to be unpaused first.
    */
   UnpausedRequired = 21001,
+  WithdrawExceedsSupply = 8014,
+  ZeroAmount = 8015,
+  ZeroTokensMinted = 8012,
 }
 export enum PositionTokenErrors {
   /**
@@ -589,9 +595,29 @@ export class MarketWasmClient {
    * Delegated. See `self.metadata.contract_icon_uri()` for details.
    */
   contractIconUri(): Promise<string | undefined>;
+  /**
+   * Disabled: it let anyone spend another account's WCSPR allowance. Kept so the
+   */
   depositLongFrom(sender: Address, wcsprAmount: U256): Promise<TransactionResult>;
+  /**
+   * Disabled: it let anyone spend another account's WCSPR allowance. Kept so the
+   */
   depositShortFrom(sender: Address, wcsprAmount: U256): Promise<TransactionResult>;
+  /**
+   * Moves `long_token_amount` LONG into SHORT in one transaction. The WCSPR stays in
+   */
+  flipLongToShort(longTokenAmount: U256, minWcsprOut: U256): Promise<TransactionResult>;
+  /**
+   * Moves `short_token_amount` SHORT into LONG in one transaction.
+   */
+  flipShortToLong(shortTokenAmount: U256, minWcsprOut: U256): Promise<TransactionResult>;
+  /**
+   * Called by the LONG token when a holder transfers LONG to the WCSPR contract.
+   */
   withdrawLongFrom(sender: Address, longTokenAmount: U256): Promise<TransactionResult>;
+  /**
+   * Called by the SHORT token when a holder transfers SHORT to the WCSPR contract.
+   */
   withdrawShortFrom(sender: Address, shortTokenAmount: U256): Promise<TransactionResult>;
   /**
    * Delegated. See `self.metadata.contract_description()` for details.
@@ -718,6 +744,17 @@ export class Paused {
   constructor(account: Address);
   toJson(): any;
   account: Address;
+}
+export class PositionFlipped {
+  free(): void;
+  constructor(user: Address, fromLong: boolean, tokensBurned: U256, wcsprAmount: U256, tokensMinted: U256, feeCollected: U256);
+  toJson(): any;
+  fromLong: boolean;
+  wcspr_amount: U256;
+  fee_collected: U256;
+  tokens_burned: U256;
+  tokens_minted: U256;
+  user: Address;
 }
 export class PositionTokenWasmClient {
   free(): void;
@@ -1244,6 +1281,7 @@ export interface InitOutput {
   readonly __wbg_get_addressmarketstate_config: (a: number) => number;
   readonly __wbg_get_addressmarketstate_isPaused: (a: number) => number;
   readonly __wbg_get_addressmarketstate_marketState: (a: number) => number;
+  readonly __wbg_get_positionflipped_fromLong: (a: number) => number;
   readonly __wbg_get_pricefeedupdated_priceFeedId: (a: number, b: number) => void;
   readonly __wbg_get_priceupdated_timestamp: (a: number) => bigint;
   readonly __wbg_get_roleadminchanged_newAdminRole: (a: number, b: number) => void;
@@ -1251,11 +1289,13 @@ export interface InitOutput {
   readonly __wbg_get_roleadminchanged_role: (a: number, b: number) => void;
   readonly __wbg_marketstate_free: (a: number, b: number) => void;
   readonly __wbg_paused_free: (a: number, b: number) => void;
+  readonly __wbg_positionflipped_free: (a: number, b: number) => void;
   readonly __wbg_pricefeedupdated_free: (a: number, b: number) => void;
   readonly __wbg_roleadminchanged_free: (a: number, b: number) => void;
   readonly __wbg_set_addressmarketstate_config: (a: number, b: number) => void;
   readonly __wbg_set_addressmarketstate_isPaused: (a: number, b: number) => void;
   readonly __wbg_set_addressmarketstate_marketState: (a: number, b: number) => void;
+  readonly __wbg_set_positionflipped_fromLong: (a: number, b: number) => void;
   readonly __wbg_set_pricefeedupdated_priceFeedId: (a: number, b: number, c: number) => void;
   readonly __wbg_set_priceupdated_timestamp: (a: number, b: bigint) => void;
   readonly __wbg_set_roleadminchanged_newAdminRole: (a: number, b: number, c: number) => void;
@@ -1390,6 +1430,8 @@ export interface InitOutput {
   readonly marketwasmclient_depositLongFrom: (a: number, b: number, c: number) => number;
   readonly marketwasmclient_depositShort: (a: number, b: number) => number;
   readonly marketwasmclient_depositShortFrom: (a: number, b: number, c: number) => number;
+  readonly marketwasmclient_flipLongToShort: (a: number, b: number, c: number) => number;
+  readonly marketwasmclient_flipShortToLong: (a: number, b: number, c: number) => number;
   readonly marketwasmclient_getAddressMarketState: (a: number, b: number) => number;
   readonly marketwasmclient_getConfig: (a: number) => number;
   readonly marketwasmclient_getMarketState: (a: number) => number;
@@ -1415,6 +1457,18 @@ export interface InitOutput {
   readonly paused_new: (a: number, b: number) => void;
   readonly paused_set_account: (a: number, b: number) => void;
   readonly paused_toJson: (a: number) => number;
+  readonly positionflipped_fee_collected: (a: number) => number;
+  readonly positionflipped_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly positionflipped_set_fee_collected: (a: number, b: number) => void;
+  readonly positionflipped_set_tokens_burned: (a: number, b: number) => void;
+  readonly positionflipped_set_tokens_minted: (a: number, b: number) => void;
+  readonly positionflipped_set_user: (a: number, b: number) => void;
+  readonly positionflipped_set_wcspr_amount: (a: number, b: number) => void;
+  readonly positionflipped_toJson: (a: number) => number;
+  readonly positionflipped_tokens_burned: (a: number) => number;
+  readonly positionflipped_tokens_minted: (a: number) => number;
+  readonly positionflipped_user: (a: number) => number;
+  readonly positionflipped_wcspr_amount: (a: number) => number;
   readonly positiontokenwasmclient_allowance: (a: number, b: number, c: number) => number;
   readonly positiontokenwasmclient_approve: (a: number, b: number, c: number) => number;
   readonly positiontokenwasmclient_balanceOf: (a: number, b: number) => number;
@@ -1512,31 +1566,30 @@ export interface InitOutput {
   readonly __wbg_set_rolegranted_role: (a: number, b: number, c: number) => void;
   readonly __wbg_set_rolerevoked_role: (a: number, b: number, c: number) => void;
   readonly transfer_new: (a: number, b: number, c: number, d: number) => void;
-  readonly longwithdrawn_new: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly shortwithdrawn_new: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly longwithdrawn_new: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly shortdeposited_new: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly __wbg_get_rolerevoked_role: (a: number, b: number) => void;
   readonly __wbg_get_rolegranted_role: (a: number, b: number) => void;
-  readonly __wbg_withdrawal_free: (a: number, b: number) => void;
-  readonly __wbg_transferfrom_free: (a: number, b: number) => void;
+  readonly __wbg_priceupdated_free: (a: number, b: number) => void;
+  readonly __wbg_longwithdrawn_free: (a: number, b: number) => void;
   readonly __wbg_shortdeposited_free: (a: number, b: number) => void;
   readonly __wbg_shortwithdrawn_free: (a: number, b: number) => void;
-  readonly __wbg_longwithdrawn_free: (a: number, b: number) => void;
+  readonly __wbg_transferfrom_free: (a: number, b: number) => void;
   readonly __wbg_longdeposited_free: (a: number, b: number) => void;
-  readonly __wbg_feecollected_free: (a: number, b: number) => void;
+  readonly __wbg_withdrawal_free: (a: number, b: number) => void;
   readonly __wbg_mint_free: (a: number, b: number) => void;
-  readonly __wbg_deposit_free: (a: number, b: number) => void;
+  readonly __wbg_feecollected_free: (a: number, b: number) => void;
   readonly __wbg_unpaused_free: (a: number, b: number) => void;
-  readonly __wbg_priceupdated_free: (a: number, b: number) => void;
   readonly __wbg_increaseallowance_free: (a: number, b: number) => void;
+  readonly __wbg_deposit_free: (a: number, b: number) => void;
   readonly __wbg_transfer_free: (a: number, b: number) => void;
   readonly __wbg_rolerevoked_free: (a: number, b: number) => void;
   readonly __wbg_rolegranted_free: (a: number, b: number) => void;
   readonly __wbg_positiontokenwasmclient_free: (a: number, b: number) => void;
   readonly __wbg_marketwasmclient_free: (a: number, b: number) => void;
   readonly __wbg_wrappednativetokenwasmclient_free: (a: number, b: number) => void;
-  readonly withdrawal_value: (a: number) => number;
-  readonly withdrawal_account: (a: number) => number;
+  readonly priceupdated_new_price: (a: number) => number;
   readonly transferfrom_amount: (a: number) => number;
   readonly longwithdrawn_wcspr_amount: (a: number) => number;
   readonly longwithdrawn_user: (a: number) => number;
@@ -1550,30 +1603,31 @@ export interface InitOutput {
   readonly shortwithdrawn_user: (a: number) => number;
   readonly shortwithdrawn_short_tokens_burned: (a: number) => number;
   readonly shortwithdrawn_fee_collected: (a: number) => number;
+  readonly withdrawal_value: (a: number) => number;
+  readonly withdrawal_account: (a: number) => number;
   readonly rolerevoked_toJson: (a: number) => number;
   readonly rolerevoked_sender: (a: number) => number;
   readonly rolerevoked_address: (a: number) => number;
   readonly rolegranted_sender: (a: number) => number;
   readonly rolegranted_address: (a: number) => number;
-  readonly priceupdated_new_price: (a: number) => number;
   readonly longdeposited_long_tokens_minted: (a: number) => number;
   readonly longdeposited_wcspr_amount: (a: number) => number;
-  readonly feecollected_fee_collector: (a: number) => number;
-  readonly feecollected_amount: (a: number) => number;
+  readonly increaseallowance_spender: (a: number) => number;
+  readonly increaseallowance_owner: (a: number) => number;
+  readonly increaseallowance_inc_by: (a: number) => number;
+  readonly increaseallowance_allowance: (a: number) => number;
   readonly mint_recipient: (a: number) => number;
   readonly mint_amount: (a: number) => number;
-  readonly deposit_value: (a: number) => number;
+  readonly feecollected_amount: (a: number) => number;
   readonly withdrawal_toJson: (a: number) => number;
-  readonly deposit_account: (a: number) => number;
+  readonly feecollected_fee_collector: (a: number) => number;
   readonly transfer_sender: (a: number) => number;
   readonly transfer_recipient: (a: number) => number;
   readonly transfer_amount: (a: number) => number;
   readonly unpaused_toJson: (a: number) => number;
   readonly unpaused_account: (a: number) => number;
-  readonly increaseallowance_spender: (a: number) => number;
-  readonly increaseallowance_owner: (a: number) => number;
-  readonly increaseallowance_inc_by: (a: number) => number;
-  readonly increaseallowance_allowance: (a: number) => number;
+  readonly deposit_account: (a: number) => number;
+  readonly deposit_value: (a: number) => number;
   readonly DEFAULT_PAYMENT_AMOUNT: () => bigint;
   readonly __wbg_accountinfo_free: (a: number, b: number) => void;
   readonly __wbg_address_free: (a: number, b: number) => void;

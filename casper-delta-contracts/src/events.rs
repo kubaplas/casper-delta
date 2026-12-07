@@ -97,3 +97,21 @@ pub struct FeeCollected {
     /// The address of the fee collector
     pub fee_collector: Address,
 }
+
+/// Event emitted when a user moves a position from one side to the other
+/// without the WCSPR leaving the market
+#[odra::event]
+pub struct PositionFlipped {
+    /// The address of the user who flipped
+    pub user: Address,
+    /// True when LONG tokens were flipped into SHORT, false for the opposite
+    pub from_long: bool,
+    /// The amount of source tokens that were burned
+    pub tokens_burned: U256,
+    /// The net amount of WCSPR moved into the target side
+    pub wcspr_amount: U256,
+    /// The amount of target tokens that were minted
+    pub tokens_minted: U256,
+    /// The fee that was collected for both legs
+    pub fee_collected: U256,
+}

@@ -4,7 +4,10 @@ import { CHAIN_NAME } from "../config.js";
 // Transactions sent from this app, kept in localStorage per network and account.
 // It only knows about transactions made in this browser.
 
-export type TxKind = "open-long" | "open-short" | "close-long" | "close-short" | "approve" | "wrap" | "unwrap" | "faucet";
+// Flips are named after the target side, so the activity list marks them with that side.
+export type TxKind =
+    | "open-long" | "open-short" | "close-long" | "close-short" | "flip-to-long" | "flip-to-short"
+    | "approve" | "wrap" | "unwrap" | "faucet";
 export type TxStatus = "pending" | "success" | "failed" | "expired";
 
 export interface TxDescription {
