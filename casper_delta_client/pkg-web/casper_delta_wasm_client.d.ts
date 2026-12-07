@@ -439,20 +439,20 @@ export class Deposit {
 export class FaucetableWcsprWasmClient {
   free(): void;
   /**
-   * Delegated. See `self.wcspr.balance_of()` for details.
+   * Returns the balance of the given address.
    */
   balanceOf(address: Address): Promise<U256>;
   /**
-   * Delegated. See `self.access_control.grant_role()` for details.
+   * Grants `role` to `address`. If the role has been already granted - nothing happens, otherwise [`RoleGranted`] event is emitted. The caller must have `role`'s admin role.
    */
   grantRole(role: Uint8Array, address: Address): Promise<TransactionResult>;
   /**
-   * Delegated. See `self.access_control.revoke_role()` for details.
+   * Grants `role` to `address`. If the role has been already revoked - nothing happens, otherwise [`RoleRevoked`] event is emitted. The caller must have `role`'s admin role.
    */
   revokeRole(role: Uint8Array, address: Address): Promise<TransactionResult>;
   participants(): Promise<Address[]>;
   /**
-   * Delegated. See `self.wcspr.total_supply()` for details.
+   * Returns the total supply of the token.
    */
   totalSupply(): Promise<U256>;
   /**
@@ -460,12 +460,12 @@ export class FaucetableWcsprWasmClient {
    */
   contractName(): Promise<string | undefined>;
   /**
-   * Delegated. See `self.access_control.renounce_role()` for details.
+   * The function is used to remove a role from the account that initiated the call. One common way of managing roles is by using [`grant_role()`](Self::grant_role()) and [`revoke_role()`](Self::revoke_role()). The purpose of revokeRole is to provide a mechanism for revoking privileges from an account in case it gets compromised. If the account had previously been granted the role, the function will trigger a `RoleRevoked` event. Note that only `address` is authorized to call this function.
    */
   renounceRole(role: Uint8Array, address: Address): Promise<TransactionResult>;
   transferFrom(owner: Address, recipient: Address, amount: U256): Promise<TransactionResult>;
   /**
-   * Delegated. See `self.access_control.get_role_admin()` for details.
+   * Returns the admin role that controls `role`. The admin role may be changed using [set_admin_role()](AccessControl::set_admin_role).
    */
   getRoleAdmin(role: Uint8Array): Promise<Uint8Array>;
   /**
@@ -489,29 +489,29 @@ export class FaucetableWcsprWasmClient {
    */
   removeTransferManager(address: Address): Promise<TransactionResult>;
   /**
-   * Delegated. See `self.wcspr.name()` for details.
+   * Returns the name of the token.
    */
   name(): Promise<string>;
   faucet(): Promise<TransactionResult>;
   /**
-   * Delegated. See `self.wcspr.symbol()` for details.
+   * Returns the symbol of the token.
    */
   symbol(): Promise<string>;
   /**
-   * Delegated. See `self.wcspr.approve()` for details.
+   * Approves the spender to spend the given amount of tokens on behalf of the caller.
    */
   approve(spender: Address, amount: U256): Promise<TransactionResult>;
   /**
-   * Delegated. See `self.wcspr.decimals()` for details.
+   * Returns the number of decimals the token uses.
    */
   decimals(): Promise<number>;
   /**
-   * Delegated. See `self.access_control.has_role()` for details.
+   * Returns true if account has been granted `role`.
    */
   hasRole(role: Uint8Array, address: Address): Promise<boolean>;
   transfer(recipient: Address, amount: U256): Promise<TransactionResult>;
   /**
-   * Delegated. See `self.wcspr.allowance()` for details.
+   * Returns the amount of tokens the owner has allowed the spender to spend.
    */
   allowance(owner: Address, spender: Address): Promise<U256>;
   constructor(wasmClient: OdraWasmClient, address: Address);
@@ -564,12 +564,12 @@ export class MarketWasmClient {
   free(): void;
   getConfig(): Promise<Config>;
   /**
-   * Delegated. See `self.access_control.grant_role()` for details.
+   * Grants `role` to `address`. If the role has been already granted - nothing happens, otherwise [`RoleGranted`] event is emitted. The caller must have `role`'s admin role.
    */
   grantRole(role: Uint8Array, address: Address): Promise<TransactionResult>;
   setConfig(cfg: Config): Promise<TransactionResult>;
   /**
-   * Delegated. See `self.access_control.revoke_role()` for details.
+   * Grants `role` to `address`. If the role has been already revoked - nothing happens, otherwise [`RoleRevoked`] event is emitted. The caller must have `role`'s admin role.
    */
   revokeRole(role: Uint8Array, address: Address): Promise<TransactionResult>;
   depositLong(wcsprAmount: U256): Promise<TransactionResult>;
@@ -580,12 +580,12 @@ export class MarketWasmClient {
   contractName(): Promise<string | undefined>;
   depositShort(wcsprAmount: U256): Promise<TransactionResult>;
   /**
-   * Delegated. See `self.access_control.renounce_role()` for details.
+   * The function is used to remove a role from the account that initiated the call. One common way of managing roles is by using [`grant_role()`](Self::grant_role()) and [`revoke_role()`](Self::revoke_role()). The purpose of revokeRole is to provide a mechanism for revoking privileges from an account in case it gets compromised. If the account had previously been granted the role, the function will trigger a `RoleRevoked` event. Note that only `address` is authorized to call this function.
    */
   renounceRole(role: Uint8Array, address: Address): Promise<TransactionResult>;
   withdrawLong(longTokenAmount: U256): Promise<TransactionResult>;
   /**
-   * Delegated. See `self.access_control.get_role_admin()` for details.
+   * Returns the admin role that controls `role`. The admin role may be changed using [set_admin_role()](AccessControl::set_admin_role).
    */
   getRoleAdmin(role: Uint8Array): Promise<Uint8Array>;
   setPriceFeed(priceFeedAddress: Address, priceFeedId: string): Promise<TransactionResult>;
@@ -596,19 +596,19 @@ export class MarketWasmClient {
    */
   contractIconUri(): Promise<string | undefined>;
   /**
-   * Disabled: it let anyone spend another account's WCSPR allowance. Kept so the
+   * Disabled: it let anyone spend another account's WCSPR allowance. Kept so the entry-point surface of the upgraded contract stays the same.
    */
   depositLongFrom(sender: Address, wcsprAmount: U256): Promise<TransactionResult>;
   /**
-   * Disabled: it let anyone spend another account's WCSPR allowance. Kept so the
+   * Disabled: it let anyone spend another account's WCSPR allowance. Kept so the entry-point surface of the upgraded contract stays the same.
    */
   depositShortFrom(sender: Address, wcsprAmount: U256): Promise<TransactionResult>;
   /**
-   * Moves `long_token_amount` LONG into SHORT in one transaction. The WCSPR stays in
+   * Moves `long_token_amount` LONG into SHORT in one transaction. The WCSPR stays in the market, so no allowance is needed. Charges the close and the open fee, like withdrawing and depositing separately. Reverts when the net WCSPR moved into the short side is below `min_wcspr_out` (0 disables the check).
    */
   flipLongToShort(longTokenAmount: U256, minWcsprOut: U256): Promise<TransactionResult>;
   /**
-   * Moves `short_token_amount` SHORT into LONG in one transaction.
+   * Moves `short_token_amount` SHORT into LONG in one transaction. See `flip_long_to_short`.
    */
   flipShortToLong(shortTokenAmount: U256, minWcsprOut: U256): Promise<TransactionResult>;
   /**
@@ -628,13 +628,13 @@ export class MarketWasmClient {
    */
   contractProjectUri(): Promise<string | undefined>;
   /**
-   * Returns comprehensive market and user data in a single call for frontend efficiency.
+   * Returns comprehensive market and user data in a single call for frontend efficiency. This endpoint consolidates all the data that the frontend typically needs: - Market state (price, liquidities, total supplies) - User balances (WCSPR, long tokens, short tokens) - Market allowance for spending WCSPR - Calculated position values in WCSPR terms - Share percentages in basis points (10000 = 100%) - Contract configuration and settings By combining these into a single call, the frontend can avoid making multiple separate requests, reducing latency and improving user experience.
    */
   getAddressMarketState(address: Address): Promise<AddressMarketState>;
   pause(): Promise<TransactionResult>;
   unpause(): Promise<TransactionResult>;
   /**
-   * Delegated. See `self.access_control.has_role()` for details.
+   * Returns true if account has been granted `role`.
    */
   hasRole(role: Uint8Array, address: Address): Promise<boolean>;
   isPaused(): Promise<boolean>;
@@ -1222,7 +1222,7 @@ export class WrappedNativeTokenWasmClient {
    */
   balanceOf(address: Address): Promise<U256>;
   /**
-   * Withdraws native tokens from the contract to a specific recipient.
+   * Withdraws native tokens from the contract to a specific recipient. This allows the caller to burn their wrapped tokens and send the native tokens directly to a different address, avoiding the need for intermediate transfers.
    */
   withdrawTo(recipient: Address, amount: U256): Promise<TransactionResult>;
   /**
@@ -1567,29 +1567,34 @@ export interface InitOutput {
   readonly __wbg_set_rolerevoked_role: (a: number, b: number, c: number) => void;
   readonly transfer_new: (a: number, b: number, c: number, d: number) => void;
   readonly shortwithdrawn_new: (a: number, b: number, c: number, d: number, e: number) => void;
-  readonly longwithdrawn_new: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly shortdeposited_new: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly longwithdrawn_new: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly __wbg_get_rolerevoked_role: (a: number, b: number) => void;
   readonly __wbg_get_rolegranted_role: (a: number, b: number) => void;
-  readonly __wbg_priceupdated_free: (a: number, b: number) => void;
+  readonly __wbg_withdrawal_free: (a: number, b: number) => void;
   readonly __wbg_longwithdrawn_free: (a: number, b: number) => void;
   readonly __wbg_shortdeposited_free: (a: number, b: number) => void;
-  readonly __wbg_shortwithdrawn_free: (a: number, b: number) => void;
   readonly __wbg_transferfrom_free: (a: number, b: number) => void;
   readonly __wbg_longdeposited_free: (a: number, b: number) => void;
-  readonly __wbg_withdrawal_free: (a: number, b: number) => void;
-  readonly __wbg_mint_free: (a: number, b: number) => void;
-  readonly __wbg_feecollected_free: (a: number, b: number) => void;
-  readonly __wbg_unpaused_free: (a: number, b: number) => void;
   readonly __wbg_increaseallowance_free: (a: number, b: number) => void;
+  readonly __wbg_priceupdated_free: (a: number, b: number) => void;
+  readonly __wbg_feecollected_free: (a: number, b: number) => void;
   readonly __wbg_deposit_free: (a: number, b: number) => void;
   readonly __wbg_transfer_free: (a: number, b: number) => void;
+  readonly __wbg_shortwithdrawn_free: (a: number, b: number) => void;
+  readonly __wbg_mint_free: (a: number, b: number) => void;
+  readonly __wbg_unpaused_free: (a: number, b: number) => void;
   readonly __wbg_rolerevoked_free: (a: number, b: number) => void;
   readonly __wbg_rolegranted_free: (a: number, b: number) => void;
   readonly __wbg_positiontokenwasmclient_free: (a: number, b: number) => void;
   readonly __wbg_marketwasmclient_free: (a: number, b: number) => void;
   readonly __wbg_wrappednativetokenwasmclient_free: (a: number, b: number) => void;
+  readonly withdrawal_account: (a: number) => number;
+  readonly withdrawal_value: (a: number) => number;
   readonly priceupdated_new_price: (a: number) => number;
+  readonly rolerevoked_toJson: (a: number) => number;
+  readonly rolerevoked_sender: (a: number) => number;
+  readonly rolerevoked_address: (a: number) => number;
   readonly transferfrom_amount: (a: number) => number;
   readonly longwithdrawn_wcspr_amount: (a: number) => number;
   readonly longwithdrawn_user: (a: number) => number;
@@ -1603,11 +1608,6 @@ export interface InitOutput {
   readonly shortwithdrawn_user: (a: number) => number;
   readonly shortwithdrawn_short_tokens_burned: (a: number) => number;
   readonly shortwithdrawn_fee_collected: (a: number) => number;
-  readonly withdrawal_value: (a: number) => number;
-  readonly withdrawal_account: (a: number) => number;
-  readonly rolerevoked_toJson: (a: number) => number;
-  readonly rolerevoked_sender: (a: number) => number;
-  readonly rolerevoked_address: (a: number) => number;
   readonly rolegranted_sender: (a: number) => number;
   readonly rolegranted_address: (a: number) => number;
   readonly longdeposited_long_tokens_minted: (a: number) => number;
@@ -1616,18 +1616,18 @@ export interface InitOutput {
   readonly increaseallowance_owner: (a: number) => number;
   readonly increaseallowance_inc_by: (a: number) => number;
   readonly increaseallowance_allowance: (a: number) => number;
+  readonly feecollected_fee_collector: (a: number) => number;
+  readonly feecollected_amount: (a: number) => number;
   readonly mint_recipient: (a: number) => number;
   readonly mint_amount: (a: number) => number;
-  readonly feecollected_amount: (a: number) => number;
+  readonly deposit_value: (a: number) => number;
   readonly withdrawal_toJson: (a: number) => number;
-  readonly feecollected_fee_collector: (a: number) => number;
+  readonly deposit_account: (a: number) => number;
   readonly transfer_sender: (a: number) => number;
   readonly transfer_recipient: (a: number) => number;
   readonly transfer_amount: (a: number) => number;
   readonly unpaused_toJson: (a: number) => number;
   readonly unpaused_account: (a: number) => number;
-  readonly deposit_account: (a: number) => number;
-  readonly deposit_value: (a: number) => number;
   readonly DEFAULT_PAYMENT_AMOUNT: () => bigint;
   readonly __wbg_accountinfo_free: (a: number, b: number) => void;
   readonly __wbg_address_free: (a: number, b: number) => void;

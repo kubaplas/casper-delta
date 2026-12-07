@@ -1,6 +1,10 @@
 {
   "casper_contract_schema_version": 1,
   "toolchain": "rustc 1.94.0-nightly (8d670b93d 2025-12-31)",
+  "toolkit": {
+    "name": "Odra",
+    "version": "2.11.0"
+  },
   "authors": [],
   "repository": null,
   "homepage": null,
@@ -626,6 +630,7 @@
       "name": "pause",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "Unit",
       "is_contract_context": true,
@@ -635,6 +640,7 @@
       "name": "unpause",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "Unit",
       "is_contract_context": true,
@@ -644,6 +650,7 @@
       "name": "is_paused",
       "description": "",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "Bool",
       "is_contract_context": true,
@@ -653,6 +660,7 @@
       "name": "update_price",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "Unit",
       "is_contract_context": true,
@@ -662,6 +670,7 @@
       "name": "deposit_long",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "wcspr_amount",
@@ -676,8 +685,9 @@
     },
     {
       "name": "deposit_long_from",
-      "description": "Disabled: it let anyone spend another account's WCSPR allowance. Kept so the",
+      "description": "Disabled: it let anyone spend another account's WCSPR allowance. Kept so the entry-point surface of the upgraded contract stays the same.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "_sender",
@@ -700,6 +710,7 @@
       "name": "deposit_short",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "wcspr_amount",
@@ -714,8 +725,9 @@
     },
     {
       "name": "deposit_short_from",
-      "description": "Disabled: it let anyone spend another account's WCSPR allowance. Kept so the",
+      "description": "Disabled: it let anyone spend another account's WCSPR allowance. Kept so the entry-point surface of the upgraded contract stays the same.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "_sender",
@@ -738,6 +750,7 @@
       "name": "withdraw_long",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "long_token_amount",
@@ -754,6 +767,7 @@
       "name": "withdraw_long_from",
       "description": "Called by the LONG token when a holder transfers LONG to the WCSPR contract.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "sender",
@@ -776,6 +790,7 @@
       "name": "withdraw_short",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "short_token_amount",
@@ -792,6 +807,7 @@
       "name": "withdraw_short_from",
       "description": "Called by the SHORT token when a holder transfers SHORT to the WCSPR contract.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "sender",
@@ -812,8 +828,9 @@
     },
     {
       "name": "flip_long_to_short",
-      "description": "Moves `long_token_amount` LONG into SHORT in one transaction. The WCSPR stays in",
+      "description": "Moves `long_token_amount` LONG into SHORT in one transaction. The WCSPR stays in the market, so no allowance is needed. Charges the close and the open fee, like withdrawing and depositing separately. Reverts when the net WCSPR moved into the short side is below `min_wcspr_out` (0 disables the check).",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "long_token_amount",
@@ -834,8 +851,9 @@
     },
     {
       "name": "flip_short_to_long",
-      "description": "Moves `short_token_amount` SHORT into LONG in one transaction.",
+      "description": "Moves `short_token_amount` SHORT into LONG in one transaction. See `flip_long_to_short`.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "short_token_amount",
@@ -858,6 +876,7 @@
       "name": "get_market_state",
       "description": "",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "MarketState",
       "is_contract_context": true,
@@ -867,6 +886,7 @@
       "name": "set_config",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "cfg",
@@ -883,6 +903,7 @@
       "name": "get_config",
       "description": "",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "Config",
       "is_contract_context": true,
@@ -892,6 +913,7 @@
       "name": "set_price_feed",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "price_feed_address",
@@ -912,8 +934,9 @@
     },
     {
       "name": "get_address_market_state",
-      "description": "Returns comprehensive market and user data in a single call for frontend efficiency.",
+      "description": "Returns comprehensive market and user data in a single call for frontend efficiency. This endpoint consolidates all the data that the frontend typically needs: - Market state (price, liquidities, total supplies) - User balances (WCSPR, long tokens, short tokens) - Market allowance for spending WCSPR - Calculated position values in WCSPR terms - Share percentages in basis points (10000 = 100%) - Contract configuration and settings By combining these into a single call, the frontend can avoid making multiple separate requests, reducing latency and improving user experience.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [
         {
           "name": "address",
@@ -928,8 +951,9 @@
     },
     {
       "name": "has_role",
-      "description": "Delegated. See `self.access_control.has_role()` for details.",
+      "description": "Returns true if account has been granted `role`.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [
         {
           "name": "role",
@@ -952,8 +976,9 @@
     },
     {
       "name": "grant_role",
-      "description": "Delegated. See `self.access_control.grant_role()` for details.",
+      "description": "Grants `role` to `address`. If the role has been already granted - nothing happens, otherwise [`RoleGranted`] event is emitted. The caller must have `role`'s admin role.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "role",
@@ -976,8 +1001,9 @@
     },
     {
       "name": "revoke_role",
-      "description": "Delegated. See `self.access_control.revoke_role()` for details.",
+      "description": "Grants `role` to `address`. If the role has been already revoked - nothing happens, otherwise [`RoleRevoked`] event is emitted. The caller must have `role`'s admin role.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "role",
@@ -1000,8 +1026,9 @@
     },
     {
       "name": "get_role_admin",
-      "description": "Delegated. See `self.access_control.get_role_admin()` for details.",
+      "description": "Returns the admin role that controls `role`. The admin role may be changed using [set_admin_role()](AccessControl::set_admin_role).",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [
         {
           "name": "role",
@@ -1020,8 +1047,9 @@
     },
     {
       "name": "renounce_role",
-      "description": "Delegated. See `self.access_control.renounce_role()` for details.",
+      "description": "The function is used to remove a role from the account that initiated the call. One common way of managing roles is by using [`grant_role()`](Self::grant_role()) and [`revoke_role()`](Self::revoke_role()). The purpose of revokeRole is to provide a mechanism for revoking privileges from an account in case it gets compromised. If the account had previously been granted the role, the function will trigger a `RoleRevoked` event. Note that only `address` is authorized to call this function.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "role",
@@ -1046,6 +1074,7 @@
       "name": "contract_name",
       "description": "Delegated. See `self.metadata.contract_name()` for details.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": {
         "Option": "String"
@@ -1057,6 +1086,7 @@
       "name": "contract_description",
       "description": "Delegated. See `self.metadata.contract_description()` for details.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": {
         "Option": "String"
@@ -1068,6 +1098,7 @@
       "name": "contract_icon_uri",
       "description": "Delegated. See `self.metadata.contract_icon_uri()` for details.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": {
         "Option": "String"
@@ -1079,6 +1110,7 @@
       "name": "contract_project_uri",
       "description": "Delegated. See `self.metadata.contract_project_uri()` for details.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": {
         "Option": "String"
@@ -1184,6 +1216,141 @@
         "description": null,
         "ty": "String",
         "optional": false
+      }
+    ]
+  },
+  "storage": {
+    "kind": "module",
+    "fields": [
+      {
+        "name": "access_control",
+        "index": 1,
+        "kind": "module",
+        "fields": [
+          {
+            "name": "roles",
+            "index": 1,
+            "kind": "mapping",
+            "key": {
+              "Tuple2": [
+                {
+                  "ByteArray": 32
+                },
+                "Key"
+              ]
+            },
+            "value": {
+              "kind": "value",
+              "ty": "Bool"
+            }
+          },
+          {
+            "name": "role_admin",
+            "index": 2,
+            "kind": "mapping",
+            "key": {
+              "ByteArray": 32
+            },
+            "value": {
+              "kind": "value",
+              "ty": {
+                "ByteArray": 32
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "pauseable",
+        "index": 2,
+        "kind": "module",
+        "fields": [
+          {
+            "name": "is_paused",
+            "index": 1,
+            "kind": "value",
+            "ty": "Bool"
+          }
+        ]
+      },
+      {
+        "name": "metadata",
+        "index": 3,
+        "kind": "module",
+        "fields": [
+          {
+            "name": "contract_name",
+            "index": 1,
+            "kind": "module",
+            "fields": []
+          },
+          {
+            "name": "contract_description",
+            "index": 2,
+            "kind": "module",
+            "fields": []
+          },
+          {
+            "name": "contract_icon_uri",
+            "index": 3,
+            "kind": "module",
+            "fields": []
+          },
+          {
+            "name": "contract_project_uri",
+            "index": 4,
+            "kind": "module",
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "state",
+        "index": 4,
+        "kind": "value",
+        "ty": "MarketState"
+      },
+      {
+        "name": "price_feed",
+        "index": 5,
+        "kind": "value",
+        "ty": "Key"
+      },
+      {
+        "name": "price_feed_id",
+        "index": 6,
+        "kind": "value",
+        "ty": "String"
+      },
+      {
+        "name": "fee",
+        "index": 7,
+        "kind": "value",
+        "ty": "U256"
+      },
+      {
+        "name": "long_token",
+        "index": 8,
+        "kind": "value",
+        "ty": "Key"
+      },
+      {
+        "name": "short_token",
+        "index": 9,
+        "kind": "value",
+        "ty": "Key"
+      },
+      {
+        "name": "wcspr_token",
+        "index": 10,
+        "kind": "value",
+        "ty": "Key"
+      },
+      {
+        "name": "fee_collector",
+        "index": 11,
+        "kind": "value",
+        "ty": "Key"
       }
     ]
   }
