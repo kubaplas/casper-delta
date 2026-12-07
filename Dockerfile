@@ -74,6 +74,9 @@ WORKDIR /app/casper-delta-web
 # Copy package files for npm caching
 COPY casper-delta-web/package.json casper-delta-web/package-lock.json ./
 
+# Copy the vendored odra-storage-reader package (a file: dependency)
+COPY casper-delta-web/vendor ./vendor
+
 # Copy the generated WASM client from rust builder
 COPY --from=rust-builder /app/casper_delta_client/pkg-web ../casper_delta_client/pkg-web
 

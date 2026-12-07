@@ -1,6 +1,5 @@
-import { setGas, Address, U256 } from "casper-delta-wasm-client";
+import { Address, U256 } from "casper-delta-wasm-client";
 import type { MarketState } from "casper-delta-wasm-client";
-import { HIGH_GAS_AMOUNT } from "../config.js";
 import * as dom from "../dom.js";
 import { showError } from "../ui/modals.js";
 import { formatDisplay, formatWcspr, formatDollarPrice } from "../ui/formatters.js";
@@ -9,7 +8,6 @@ import {
     connected,
     address,
     account,
-    market,
     client,
     consolidatedData,
     setBalances,
@@ -20,6 +18,7 @@ import {
 } from "./state.js";
 import { renderTradePanel, setAccountUnavailableReason } from "../trading/tradePanel.js";
 import { getErrorDescription } from "../config.js";
+import { readAddressMarketState, readMarketState } from "./chainReader.js";
 
 // The market reverts with PriceFeedError (8011) when the oracle has missed too many updates.
 const PRICE_FEED_STALE = /User\(8011\)/;
@@ -203,13 +202,8 @@ export async function refreshAllDataConsolidated(): Promise<void> {
         // The address from cspr.click is a raw public key hex string
         const caller = Address.fromPublicKey(address);
 
-        // Set higher gas limit for complex data fetching operation
-        setGas(HIGH_GAS_AMOUNT);
-
-        // Single call to get all data
-        const addressMarketState = await executeWithRetry(() =>
-            market.getAddressMarketState(caller)
-        );
+        // Read the market and the account's balances straight from contract storage.
+        const addressMarketState = await executeWithRetry(() => readAddressMarketState(caller));
 
         setConsolidatedData({
             addressMarketState,
@@ -256,14 +250,15 @@ export async function refreshMarketStateOnly(): Promise<void> {
     setMarketLoading(true);
 
     try {
-        setGas(HIGH_GAS_AMOUNT);
-        const marketState = await executeWithRetry(() => market.getMarketState());
-        renderMarketState(marketState);
+        const { marketState, isPaused } = await executeWithRetry(() => readMarketState());
+        renderMarketState(marketState, isPaused);
     } catch (e: any) {
         console.error("Failed to fetch market state:", e);
 
         if (e.message && e.message.includes('429')) {
             showError("Rate limited - please wait a moment before refreshing");
+        } else if (PRICE_FEED_STALE.test(e.message || "")) {
+            showError(`${getErrorDescription(8011)}. Your funds are safe; please try again later.`);
         } else {
             showError("Failed to fetch market state");
         }

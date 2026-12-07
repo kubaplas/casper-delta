@@ -572,4 +572,138 @@ mod tests {
         };
         assert_eq!(state, expected);
     }
+
+    /// Cases for the web's TypeScript port of the price update and the Styks TWAP
+    /// (`casper-delta-web/src/data/marketMath.ts`), computed with the code the contracts run.
+    ///
+    /// The fixture is committed, and this test fails when it no longer matches the Rust code,
+    /// so the web tests always check the port against the current contract code. Regenerate
+    /// it with `UPDATE_WEB_FIXTURES=1 cargo test web_fixtures`.
+    #[test]
+    fn web_fixtures() {
+        use styks_core::heartbeat::Heartbeat;
+        use styks_core::twap::TWAP;
+
+        let mut seed: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut next = |bound: u64| {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 33) % bound
+        };
+        // Amounts from 0 up to ~1e18 motes, biased towards edge cases.
+        let amount = |next: &mut dyn FnMut(u64) -> u64| -> u64 {
+            match next(6) {
+                0 => 0,
+                1 => 1 + next(3),
+                2 => 1 + next(1_000),
+                3 => 1 + next(1_000_000_000_000),
+                _ => (1 + next(1_000_000_000)) * (1 + next(1_000_000_000)),
+            }
+        };
+        let state_json = |s: &MarketState| {
+            format!(
+                "{{\"longTotalSupply\":\"{}\",\"shortTotalSupply\":\"{}\",\"longLiquidity\":\"{}\",\"shortLiquidity\":\"{}\",\"price\":\"{}\"}}",
+                s.long_total_supply, s.short_total_supply, s.long_liquidity, s.short_liquidity, s.price
+            )
+        };
+
+        let mut rebalance = Vec::new();
+        for _ in 0..500 {
+            let mut s = MarketState {
+                long_total_supply: U256::from(amount(&mut next)),
+                short_total_supply: U256::from(amount(&mut next)),
+                long_liquidity: U256::from(amount(&mut next)),
+                short_liquidity: U256::from(amount(&mut next)),
+                price: U256::from(next(100_000)),
+            };
+            // Keep the invariant the market maintains: no liquidity without supply and back.
+            if s.long_total_supply.is_zero() != s.long_liquidity.is_zero() {
+                s.long_total_supply = s.long_liquidity;
+            }
+            if s.short_total_supply.is_zero() != s.short_liquidity.is_zero() {
+                s.short_total_supply = s.short_liquidity;
+            }
+            let old = s.price.as_u64();
+            let new_price = match next(5) {
+                0 => 0,
+                1 => old,
+                2 => old * (1 + next(5)),
+                _ => old * next(300) / 100,
+            };
+            let before = state_json(&s);
+            s.update_price(U256::from(new_price));
+            rebalance.push(format!(
+                "{{\"state\":{},\"newPrice\":\"{}\",\"expected\":{}}}",
+                before,
+                new_price,
+                state_json(&s)
+            ));
+        }
+
+        let mut twap = Vec::new();
+        for _ in 0..500 {
+            let interval = 1 + next(3_600);
+            let tolerance = if interval < 3 { 0 } else { next(interval / 2) };
+            let window = 1 + next(5) as u32;
+            let twap_tolerance = next(window as u64) as u32;
+            let now = next(2_000_000_000);
+            let last = match next(4) {
+                0 => None,
+                1 => Some(now.saturating_sub(next(interval * (2 + window as u64)))),
+                _ => Some(now.saturating_sub(next(interval * 2))),
+            };
+            let stored: Vec<Option<u64>> = (0..next(window as u64 + 1))
+                .map(|_| {
+                    if next(4) == 0 {
+                        None
+                    } else {
+                        Some(next(1_000_000))
+                    }
+                })
+                .collect();
+
+            let heartbeat = Heartbeat::new(now, interval, tolerance).ok().unwrap();
+            let missed = heartbeat.count_missed_heartbeats_since(last.unwrap_or_default());
+            let mut t = TWAP::new(window, twap_tolerance, stored.clone())
+                .ok()
+                .unwrap();
+            for _ in 0..missed.min(window as u64) {
+                t.add_missed_value();
+            }
+            let fmt = |v: Option<u64>| v.map_or("null".to_string(), |v| format!("\"{}\"", v));
+            twap.push(format!(
+                "{{\"config\":{{\"heartbeatInterval\":\"{}\",\"heartbeatTolerance\":\"{}\",\"twapWindow\":{},\"twapTolerance\":{}}},\"now\":\"{}\",\"lastHeartbeat\":{},\"stored\":[{}],\"missed\":\"{}\",\"expected\":{}}}",
+                interval,
+                tolerance,
+                window,
+                twap_tolerance,
+                now,
+                fmt(last),
+                stored.iter().map(|v| fmt(*v)).collect::<Vec<_>>().join(","),
+                missed,
+                fmt(t.calculate())
+            ));
+        }
+
+        let json = format!(
+            "{{\n\"rebalance\":[\n{}\n],\n\"twap\":[\n{}\n]\n}}\n",
+            rebalance.join(",\n"),
+            twap.join(",\n")
+        );
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../casper-delta-web/test/fixtures/market_math.json"
+        );
+        if std::env::var("UPDATE_WEB_FIXTURES").is_ok() {
+            std::fs::create_dir_all(std::path::Path::new(path).parent().unwrap()).unwrap();
+            std::fs::write(path, &json).unwrap();
+        }
+        let committed = std::fs::read_to_string(path).unwrap_or_default();
+        assert!(
+            committed == json,
+            "{} is out of date; run UPDATE_WEB_FIXTURES=1 cargo test web_fixtures",
+            path
+        );
+    }
 }

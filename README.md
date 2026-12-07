@@ -227,3 +227,13 @@ $T(i+1) = 1000 - 100 = 900 \text{ LONG}$
 $\Delta L(i+1) = 400 \times (1 - \frac{900}{1000}) = 400 \times 0.1 = 40 \text{ CSPR}$
 
 $L(i+1) = 400 - 40 = 360 \text{ CSPR}$
+
+## Web client: reading the chain
+
+`casper-delta-web` sends transactions through the generated wasm client (`casper_delta_client`), but it does not call the contracts' view entry points: those need a speculative-execution node, and no public one is available. It reads contract storage instead:
+
+- `odra-storage-reader` (vendored in `casper-delta-web/vendor`, built from Odra 2.11.0 with `wasm-pack build --target web`) locates each field in storage and decodes it, using the contract schemas in `casper-delta-web/schemas` (`just web-schemas` copies them from `resources/`).
+- `src/data/chainReader.ts` reads the market, the Styks price feed and the tokens at one state root hash.
+- `src/data/marketMath.ts` redoes what the view entry points computed: the Styks TWAP and the rebalance to it, and position values.
+
+`just test-web` checks that port against fixtures computed by the Rust code (`web_fixtures` in `system.rs`).

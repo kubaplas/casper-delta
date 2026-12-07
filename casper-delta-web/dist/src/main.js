@@ -1,7 +1,7 @@
 import init, { Address, OdraWasmClient, getCurrentAccount, } from "casper-delta-wasm-client";
 import { MarketWasmClient, FaucetableWcsprWasmClient, WrappedNativeTokenWasmClient, PositionTokenWasmClient, } from "casper-delta-wasm-client";
 // Configuration and constants
-import { CONTRACT_ADDRESSES, isProductionMode, RPC_URL, SPECULATIVE_RPC_URL, CHAIN_NAME } from "./config.js";
+import { CONTRACT_ADDRESSES, isProductionMode, RPC_URL, CHAIN_NAME } from "./config.js";
 // DOM elements
 import * as dom from "./dom.js";
 // UI utilities and modals
@@ -105,7 +105,11 @@ async function initializeClients() {
     setOnConnectCallback(onConnectInitPhase);
     setOnDisconnectCallback(disconnect);
     // Initialize the base client
-    const client = new OdraWasmClient(RPC_URL, SPECULATIVE_RPC_URL, CHAIN_NAME);
+    const client = new OdraWasmClient(RPC_URL, 
+    // The client's view calls go through speculative execution, which no public node offers
+    // any more. The web reads storage instead (data/chainReader.ts) and uses the client only to
+    // send transactions, so the plain RPC node is passed here.
+    RPC_URL, CHAIN_NAME);
     setClient(client);
     // Initialize contract clients with deployed contract addresses
     const market = new MarketWasmClient(client, new Address(CONTRACT_ADDRESSES.market));

@@ -63,7 +63,6 @@ function rpcProxyLogger(proxyLabel) {
 }
 // Parse JSON bodies so we can log them on proxy errors
 app.use('/rpc', express.json({ limit: '1mb' }));
-app.use('/speculative/rpc', express.json({ limit: '1mb' }));
 // Proxy for Casper RPC endpoints
 app.use('/rpc', createProxyMiddleware({
     target: 'https://testnet-rpc.odra.dev/rpc',
@@ -73,19 +72,10 @@ app.use('/rpc', createProxyMiddleware({
     },
     ...rpcProxyLogger('RPC'),
 }));
-app.use('/speculative/rpc', createProxyMiddleware({
-    target: 'https://testnet-speculative-rpc.odra.dev/rpc',
-    changeOrigin: true,
-    pathRewrite: {
-        '^/speculative/rpc': ''
-    },
-    ...rpcProxyLogger('SPEC-RPC'),
-}));
 // Serve the main application
 app.get('/', (req, res) => {
     const appMode = process.env.APP_MODE || 'competition';
     const rpcUrl = process.env.RPC_URL;
-    const speculativeRpcUrl = process.env.SPECULATIVE_RPC_URL;
     const chainName = process.env.CHAIN_NAME;
     const explorerBase = process.env.EXPLORER_BASE;
     const marketContract = process.env.MARKET_CONTRACT_ADDRESS;
@@ -95,12 +85,11 @@ app.get('/', (req, res) => {
     const csprClickAppName = process.env.CSPR_CLICK_APP_NAME;
     const csprClickAppId = process.env.CSPR_CLICK_APP_ID;
     // Validate required environment variables
-    if (!rpcUrl || !speculativeRpcUrl || !chainName || !explorerBase ||
+    if (!rpcUrl || !chainName || !explorerBase ||
         !marketContract || !wcsprContract || !longTokenContract || !shortTokenContract ||
         !csprClickAppName || !csprClickAppId) {
         console.error('Missing required environment variables:', {
             RPC_URL: !!rpcUrl,
-            SPECULATIVE_RPC_URL: !!speculativeRpcUrl,
             CHAIN_NAME: !!chainName,
             EXPLORER_BASE: !!explorerBase,
             MARKET_CONTRACT_ADDRESS: !!marketContract,
@@ -120,7 +109,6 @@ app.get('/', (req, res) => {
             let injectedHtml = html.replace('<head>', `<head>\n  <script>
     window.APP_MODE = '${appMode}';
     window.RPC_URL = '${rpcUrl}';
-    window.SPECULATIVE_RPC_URL = '${speculativeRpcUrl}';
     window.CHAIN_NAME = '${chainName}';
     window.EXPLORER_BASE = '${explorerBase}';
     window.MARKET_CONTRACT_ADDRESS = '${marketContract}';
