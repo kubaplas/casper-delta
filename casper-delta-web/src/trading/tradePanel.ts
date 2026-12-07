@@ -1,6 +1,7 @@
 import { setGas, U256, U512, Address } from "casper-delta-wasm-client";
 import { DEFAULT_GAS_AMOUNT, CONTRACT_ADDRESSES, isProductionMode } from "../config.js";
 import * as dom from "../dom.js";
+import { isWalletReady } from "../wallet/casper.js";
 import { showError } from "../ui/modals.js";
 import { sanitizeNumericInput } from "../ui/utils.js";
 import { formatDisplay, formatWcspr, formatInputAmount, parseAmountToBigInt } from "../ui/formatters.js";
@@ -322,7 +323,7 @@ function renderSubmit(action: Action): void {
         case "sign-in":
             btn.textContent = "Sign in to trade";
             btn.classList.add("btn-primary");
-            btn.disabled = dom.connectBtn.disabled;
+            btn.disabled = !isWalletReady();
             break;
         case "disabled":
             btn.textContent = action.label;

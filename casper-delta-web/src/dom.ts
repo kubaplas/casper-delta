@@ -3,18 +3,6 @@
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-// Connection elements
-export const connectBtn = byId<HTMLButtonElement>("connect-btn");
-export const disconnectBtn = byId<HTMLButtonElement>("disconnect-btn");
-export const disconnectSection = byId<HTMLDivElement>("disconnect-section");
-export const addressSpan = byId<HTMLSpanElement>("address");
-export const addressDropdownBtn = byId<HTMLButtonElement>("address-dropdown-btn");
-export const addressDropdownMenu = byId<HTMLDivElement>("address-dropdown-menu");
-export const switchAccountBtn = byId<HTMLButtonElement>("switch-account-btn");
-
-// Theme toggle
-export const themeToggle = byId<HTMLButtonElement>("theme-toggle");
-
 // Market card
 export const currentPriceSpan = byId<HTMLSpanElement>("current-price");
 export const marketPausedBadge = byId<HTMLSpanElement>("market-paused-badge");

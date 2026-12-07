@@ -18,7 +18,6 @@ function computeBuildHash() {
     const filesToHash = [
         path.join(baseDir, 'dist', 'src', 'main.js'),
         path.join(baseDir, 'dist', 'styles.css'),
-        path.join(baseDir, 'cspr-click.js'),
         path.join(baseDir, 'node_modules', 'casper-delta-wasm-client', 'casper_delta_wasm_client.js'),
     ];
     const hash = crypto.createHash('md5');
@@ -117,10 +116,11 @@ app.get('/', (req, res) => {
     window.SHORT_TOKEN_CONTRACT_ADDRESS = '${shortTokenContract}';
     window.CSPR_CLICK_APP_NAME = '${csprClickAppName}';
     window.CSPR_CLICK_APP_ID = '${csprClickAppId}';
+    window.MAINNET_SITE_URL = ${JSON.stringify(process.env.MAINNET_SITE_URL || '')};
+    window.TESTNET_SITE_URL = ${JSON.stringify(process.env.TESTNET_SITE_URL || '')};
   </script>`);
             // Cache-busting: append ?v=HASH to local script sources and importmap entries
             injectedHtml = injectedHtml
-                .replace(/src="(cspr-click\.js)"/g, `src="$1?v=${buildHash}"`)
                 .replace(/src="(dist\/src\/main\.js)"/g, `src="$1?v=${buildHash}"`)
                 .replace(/href="(dist\/styles\.css)"/g, `href="$1?v=${buildHash}"`)
                 .replace(/("\.\/(node_modules\/[^"]+\.(?:js|mjs))")/g, `"./$2?v=${buildHash}"`);
