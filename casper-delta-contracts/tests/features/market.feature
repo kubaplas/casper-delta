@@ -46,16 +46,27 @@ Feature: Casper Shorts MarketContract tests
         When price changes to 0.03 USD
         Then price is 0.03 USD
 
-    Scenario: Going short when liquidity is zero
+    Scenario: Going short after shorts lost almost everything
         When Alice goes long with 300 WCSPR
         And Bob goes short with 300 WCSPR
         And price changes to 0.03 USD
         And price changes to 100 USD
+        # Shorts keep their last mote, so the side stays open for deposits.
+        Then SHORT liquidity is 0.000000001 WCSPR
         When Alice goes short with 100 WCSPR
+        And Alice closes all SHORT
+        Then Alice has 699.0025 WCSPR
+        And the market is solvent
 
-    Scenario: Goin long when liquidity is zero 
+    Scenario: Going long after longs lost almost everything
         When price changes to 100 USD
         When Alice goes short with 300 WCSPR
         And Bob goes long with 300 WCSPR
         And price changes to 0.03 USD
+        # A 99.97% drop moves 99.97% of the matched 298.5 WCSPR.
+        Then LONG liquidity is 0.08955 WCSPR
+        And SHORT liquidity is 596.91045 WCSPR
         When Alice goes long with 100 WCSPR
+        And Alice closes all LONG
+        Then Alice has 699.0025 WCSPR
+        And the market is solvent
