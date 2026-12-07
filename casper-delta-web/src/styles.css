@@ -4,6 +4,15 @@
    CSPR.click bar's theme switch. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* CSPR.click's top bar has no side margins of its own: it runs from edge to edge of #csprclick-ui.
+   As in CSPR.click's examples, the wrapper paints the bar's colour (CSPR.click 2.1.0, light and
+   dark) over the full width, and #csprclick-ui centres the bar in line with the page content
+   (#root: max-w-6xl, px-4, sm:px-6). */
+#csprclick-ui-wrapper { background: rgb(24, 29, 64); }
+:root[data-theme="dark"] #csprclick-ui-wrapper { background: rgb(19, 25, 51); }
+#csprclick-ui { max-width: 72rem; margin: 0 auto; padding: 0 1rem; }
+@media (min-width: 40rem) { #csprclick-ui { padding: 0 1.5rem; } }
+
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
