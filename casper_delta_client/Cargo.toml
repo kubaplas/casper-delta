@@ -4,8 +4,8 @@ description = "Wasm client"
 edition = "2021"
 
 [dependencies]
-odra-wasm-client = { workspace = true }
-odra-core = { workspace = true }
+odra-wasm-client = "2.11.0"
+odra-core = "2.11.0"
 odra-wasm-client-builder = { workspace = true, optional = true, default-features = false }
 serde = { version = "1.0.195", default-features = false }
 serde_json = { version = "1.0.113", default-features = false }

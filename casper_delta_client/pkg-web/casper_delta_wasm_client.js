@@ -342,7 +342,7 @@ function __wbg_adapter_47(arg0, arg1, arg2) {
     wasm.__wbindgen_export_8(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wbg_adapter_694(arg0, arg1, arg2, arg3) {
+function __wbg_adapter_710(arg0, arg1, arg2, arg3) {
     wasm.__wbindgen_export_9(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
@@ -391,7 +391,7 @@ export const LongOrShort = Object.freeze({
     Short: 1, "1": "Short",
 });
 /**
- * @enum {20002 | 20001 | 8001 | 8004 | 8006 | 8008 | 8010 | 20003 | 8003 | 8002 | 20000 | 21000 | 8011 | 20004 | 8007 | 8009 | 8005 | 8401 | 21001}
+ * @enum {20002 | 20001 | 8001 | 8004 | 8006 | 8008 | 8010 | 20003 | 8003 | 8002 | 8016 | 20000 | 21000 | 8011 | 20004 | 8007 | 8009 | 8013 | 8017 | 8005 | 8401 | 21001 | 8014 | 8015 | 8012}
  */
 export const MarketErrors = Object.freeze({
     /**
@@ -413,6 +413,7 @@ export const MarketErrors = Object.freeze({
     MissingRole: 20003, "20003": "MissingRole",
     NewPriceIsFromTheFuture: 8003, "8003": "NewPriceIsFromTheFuture",
     NewPriceIsTooOld: 8002, "8002": "NewPriceIsTooOld",
+    NothingToFlip: 8016, "8016": "NothingToFlip",
     /**
      * The owner is not set.
      */
@@ -428,12 +429,17 @@ export const MarketErrors = Object.freeze({
     RoleRenounceForAnotherAddress: 20004, "20004": "RoleRenounceForAnotherAddress",
     ShortTokenContractNotACallerOnDeposit: 8007, "8007": "ShortTokenContractNotACallerOnDeposit",
     ShortTokenContractNotACallerOnWithdrawal: 8009, "8009": "ShortTokenContractNotACallerOnWithdrawal",
+    SideWipedOut: 8013, "8013": "SideWipedOut",
+    SlippageExceeded: 8017, "8017": "SlippageExceeded",
     TotalDepositNotSet: 8005, "8005": "TotalDepositNotSet",
     Unauthorized: 8401, "8401": "Unauthorized",
     /**
      * Contract needs to be unpaused first.
      */
     UnpausedRequired: 21001, "21001": "UnpausedRequired",
+    WithdrawExceedsSupply: 8014, "8014": "WithdrawExceedsSupply",
+    ZeroAmount: 8015, "8015": "ZeroAmount",
+    ZeroTokensMinted: 8012, "8012": "ZeroTokensMinted",
 });
 /**
  * @enum {20002 | 20001 | 60003 | 60002 | 60001 | 20003 | 20000 | 20004}
@@ -2147,7 +2153,7 @@ export class FaucetableWcsprWasmClient {
         wasm.__wbg_faucetablewcsprwasmclient_free(ptr, 0);
     }
     /**
-     * Delegated. See `self.wcspr.balance_of()` for details.
+     * Returns the balance of the given address.
      * @param {Address} address
      * @returns {Promise<U256>}
      */
@@ -2158,7 +2164,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.access_control.grant_role()` for details.
+     * Grants `role` to `address`. If the role has been already granted - nothing happens, otherwise [`RoleGranted`] event is emitted. The caller must have `role`'s admin role.
      * @param {Uint8Array} role
      * @param {Address} address
      * @returns {Promise<TransactionResult>}
@@ -2172,7 +2178,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.access_control.revoke_role()` for details.
+     * Grants `role` to `address`. If the role has been already revoked - nothing happens, otherwise [`RoleRevoked`] event is emitted. The caller must have `role`'s admin role.
      * @param {Uint8Array} role
      * @param {Address} address
      * @returns {Promise<TransactionResult>}
@@ -2193,7 +2199,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.wcspr.total_supply()` for details.
+     * Returns the total supply of the token.
      * @returns {Promise<U256>}
      */
     totalSupply() {
@@ -2209,7 +2215,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.access_control.renounce_role()` for details.
+     * The function is used to remove a role from the account that initiated the call. One common way of managing roles is by using [`grant_role()`](Self::grant_role()) and [`revoke_role()`](Self::revoke_role()). The purpose of revokeRole is to provide a mechanism for revoking privileges from an account in case it gets compromised. If the account had previously been granted the role, the function will trigger a `RoleRevoked` event. Note that only `address` is authorized to call this function.
      * @param {Uint8Array} role
      * @param {Address} address
      * @returns {Promise<TransactionResult>}
@@ -2239,7 +2245,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.access_control.get_role_admin()` for details.
+     * Returns the admin role that controls `role`. The admin role may be changed using [set_admin_role()](AccessControl::set_admin_role).
      * @param {Uint8Array} role
      * @returns {Promise<Uint8Array>}
      */
@@ -2296,7 +2302,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.wcspr.name()` for details.
+     * Returns the name of the token.
      * @returns {Promise<string>}
      */
     name() {
@@ -2311,7 +2317,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.wcspr.symbol()` for details.
+     * Returns the symbol of the token.
      * @returns {Promise<string>}
      */
     symbol() {
@@ -2319,7 +2325,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.wcspr.approve()` for details.
+     * Approves the spender to spend the given amount of tokens on behalf of the caller.
      * @param {Address} spender
      * @param {U256} amount
      * @returns {Promise<TransactionResult>}
@@ -2333,7 +2339,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.wcspr.decimals()` for details.
+     * Returns the number of decimals the token uses.
      * @returns {Promise<number>}
      */
     decimals() {
@@ -2341,7 +2347,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.access_control.has_role()` for details.
+     * Returns true if account has been granted `role`.
      * @param {Uint8Array} role
      * @param {Address} address
      * @returns {Promise<boolean>}
@@ -2368,7 +2374,7 @@ export class FaucetableWcsprWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.wcspr.allowance()` for details.
+     * Returns the amount of tokens the owner has allowed the spender to spend.
      * @param {Address} owner
      * @param {Address} spender
      * @returns {Promise<U256>}
@@ -2996,7 +3002,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.access_control.grant_role()` for details.
+     * Grants `role` to `address`. If the role has been already granted - nothing happens, otherwise [`RoleGranted`] event is emitted. The caller must have `role`'s admin role.
      * @param {Uint8Array} role
      * @param {Address} address
      * @returns {Promise<TransactionResult>}
@@ -3020,7 +3026,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.access_control.revoke_role()` for details.
+     * Grants `role` to `address`. If the role has been already revoked - nothing happens, otherwise [`RoleRevoked`] event is emitted. The caller must have `role`'s admin role.
      * @param {Uint8Array} role
      * @param {Address} address
      * @returns {Promise<TransactionResult>}
@@ -3069,7 +3075,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.access_control.renounce_role()` for details.
+     * The function is used to remove a role from the account that initiated the call. One common way of managing roles is by using [`grant_role()`](Self::grant_role()) and [`revoke_role()`](Self::revoke_role()). The purpose of revokeRole is to provide a mechanism for revoking privileges from an account in case it gets compromised. If the account had previously been granted the role, the function will trigger a `RoleRevoked` event. Note that only `address` is authorized to call this function.
      * @param {Uint8Array} role
      * @param {Address} address
      * @returns {Promise<TransactionResult>}
@@ -3093,7 +3099,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.access_control.get_role_admin()` for details.
+     * Returns the admin role that controls `role`. The admin role may be changed using [set_admin_role()](AccessControl::set_admin_role).
      * @param {Uint8Array} role
      * @returns {Promise<Uint8Array>}
      */
@@ -3142,6 +3148,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
+     * Disabled: it let anyone spend another account's WCSPR allowance. Kept so the entry-point surface of the upgraded contract stays the same.
      * @param {Address} sender
      * @param {U256} wcsprAmount
      * @returns {Promise<TransactionResult>}
@@ -3155,6 +3162,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
+     * Disabled: it let anyone spend another account's WCSPR allowance. Kept so the entry-point surface of the upgraded contract stays the same.
      * @param {Address} sender
      * @param {U256} wcsprAmount
      * @returns {Promise<TransactionResult>}
@@ -3168,6 +3176,35 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
+     * Moves `long_token_amount` LONG into SHORT in one transaction. The WCSPR stays in the market, so no allowance is needed. Charges the close and the open fee, like withdrawing and depositing separately. Reverts when the net WCSPR moved into the short side is below `min_wcspr_out` (0 disables the check).
+     * @param {U256} longTokenAmount
+     * @param {U256} minWcsprOut
+     * @returns {Promise<TransactionResult>}
+     */
+    flipLongToShort(longTokenAmount, minWcsprOut) {
+        _assertClass(longTokenAmount, U256);
+        var ptr0 = longTokenAmount.__destroy_into_raw();
+        _assertClass(minWcsprOut, U256);
+        var ptr1 = minWcsprOut.__destroy_into_raw();
+        const ret = wasm.marketwasmclient_flipLongToShort(this.__wbg_ptr, ptr0, ptr1);
+        return takeObject(ret);
+    }
+    /**
+     * Moves `short_token_amount` SHORT into LONG in one transaction. See `flip_long_to_short`.
+     * @param {U256} shortTokenAmount
+     * @param {U256} minWcsprOut
+     * @returns {Promise<TransactionResult>}
+     */
+    flipShortToLong(shortTokenAmount, minWcsprOut) {
+        _assertClass(shortTokenAmount, U256);
+        var ptr0 = shortTokenAmount.__destroy_into_raw();
+        _assertClass(minWcsprOut, U256);
+        var ptr1 = minWcsprOut.__destroy_into_raw();
+        const ret = wasm.marketwasmclient_flipShortToLong(this.__wbg_ptr, ptr0, ptr1);
+        return takeObject(ret);
+    }
+    /**
+     * Called by the LONG token when a holder transfers LONG to the WCSPR contract.
      * @param {Address} sender
      * @param {U256} longTokenAmount
      * @returns {Promise<TransactionResult>}
@@ -3181,6 +3218,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
+     * Called by the SHORT token when a holder transfers SHORT to the WCSPR contract.
      * @param {Address} sender
      * @param {U256} shortTokenAmount
      * @returns {Promise<TransactionResult>}
@@ -3210,7 +3248,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
-     * Returns comprehensive market and user data in a single call for frontend efficiency.
+     * Returns comprehensive market and user data in a single call for frontend efficiency. This endpoint consolidates all the data that the frontend typically needs: - Market state (price, liquidities, total supplies) - User balances (WCSPR, long tokens, short tokens) - Market allowance for spending WCSPR - Calculated position values in WCSPR terms - Share percentages in basis points (10000 = 100%) - Contract configuration and settings By combining these into a single call, the frontend can avoid making multiple separate requests, reducing latency and improving user experience.
      * @param {Address} address
      * @returns {Promise<AddressMarketState>}
      */
@@ -3235,7 +3273,7 @@ export class MarketWasmClient {
         return takeObject(ret);
     }
     /**
-     * Delegated. See `self.access_control.has_role()` for details.
+     * Returns true if account has been granted `role`.
      * @param {Uint8Array} role
      * @param {Address} address
      * @returns {Promise<boolean>}
@@ -3710,6 +3748,155 @@ export class Paused {
     toJson() {
         const ret = wasm.paused_toJson(this.__wbg_ptr);
         return takeObject(ret);
+    }
+}
+
+const PositionFlippedFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_positionflipped_free(ptr >>> 0, 1));
+
+export class PositionFlipped {
+
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        PositionFlippedFinalization.unregister(this);
+        return ptr;
+    }
+
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_positionflipped_free(ptr, 0);
+    }
+    /**
+     * @returns {boolean}
+     */
+    get fromLong() {
+        const ret = wasm.__wbg_get_positionflipped_fromLong(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @param {boolean} arg0
+     */
+    set fromLong(arg0) {
+        wasm.__wbg_set_positionflipped_fromLong(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @returns {U256}
+     */
+    get wcspr_amount() {
+        const ret = wasm.positionflipped_wcspr_amount(this.__wbg_ptr);
+        return U256.__wrap(ret);
+    }
+    /**
+     * @returns {U256}
+     */
+    get fee_collected() {
+        const ret = wasm.positionflipped_fee_collected(this.__wbg_ptr);
+        return U256.__wrap(ret);
+    }
+    /**
+     * @returns {U256}
+     */
+    get tokens_burned() {
+        const ret = wasm.positionflipped_tokens_burned(this.__wbg_ptr);
+        return U256.__wrap(ret);
+    }
+    /**
+     * @returns {U256}
+     */
+    get tokens_minted() {
+        const ret = wasm.positionflipped_tokens_minted(this.__wbg_ptr);
+        return U256.__wrap(ret);
+    }
+    /**
+     * @param {U256} value
+     */
+    set wcspr_amount(value) {
+        _assertClass(value, U256);
+        var ptr0 = value.__destroy_into_raw();
+        wasm.positionflipped_set_wcspr_amount(this.__wbg_ptr, ptr0);
+    }
+    /**
+     * @param {U256} value
+     */
+    set fee_collected(value) {
+        _assertClass(value, U256);
+        var ptr0 = value.__destroy_into_raw();
+        wasm.positionflipped_set_fee_collected(this.__wbg_ptr, ptr0);
+    }
+    /**
+     * @param {U256} value
+     */
+    set tokens_burned(value) {
+        _assertClass(value, U256);
+        var ptr0 = value.__destroy_into_raw();
+        wasm.positionflipped_set_tokens_burned(this.__wbg_ptr, ptr0);
+    }
+    /**
+     * @param {U256} value
+     */
+    set tokens_minted(value) {
+        _assertClass(value, U256);
+        var ptr0 = value.__destroy_into_raw();
+        wasm.positionflipped_set_tokens_minted(this.__wbg_ptr, ptr0);
+    }
+    /**
+     * @param {Address} user
+     * @param {boolean} fromLong
+     * @param {U256} tokensBurned
+     * @param {U256} wcsprAmount
+     * @param {U256} tokensMinted
+     * @param {U256} feeCollected
+     */
+    constructor(user, fromLong, tokensBurned, wcsprAmount, tokensMinted, feeCollected) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            _assertClass(user, Address);
+            var ptr0 = user.__destroy_into_raw();
+            _assertClass(tokensBurned, U256);
+            var ptr1 = tokensBurned.__destroy_into_raw();
+            _assertClass(wcsprAmount, U256);
+            var ptr2 = wcsprAmount.__destroy_into_raw();
+            _assertClass(tokensMinted, U256);
+            var ptr3 = tokensMinted.__destroy_into_raw();
+            _assertClass(feeCollected, U256);
+            var ptr4 = feeCollected.__destroy_into_raw();
+            wasm.positionflipped_new(retptr, ptr0, fromLong, ptr1, ptr2, ptr3, ptr4);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            this.__wbg_ptr = r0 >>> 0;
+            PositionFlippedFinalization.register(this, this.__wbg_ptr, this);
+            return this;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * @returns {Address}
+     */
+    get user() {
+        const ret = wasm.positionflipped_user(this.__wbg_ptr);
+        return Address.__wrap(ret);
+    }
+    /**
+     * @returns {any}
+     */
+    toJson() {
+        const ret = wasm.positionflipped_toJson(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * @param {Address} value
+     */
+    set user(value) {
+        _assertClass(value, Address);
+        var ptr0 = value.__destroy_into_raw();
+        wasm.positionflipped_set_user(this.__wbg_ptr, ptr0);
     }
 }
 
@@ -7325,7 +7512,7 @@ export class WrappedNativeTokenWasmClient {
         return takeObject(ret);
     }
     /**
-     * Withdraws native tokens from the contract to a specific recipient.
+     * Withdraws native tokens from the contract to a specific recipient. This allows the caller to burn their wrapped tokens and send the native tokens directly to a different address, avoiding the need for intermediate transfers.
      * @param {Address} recipient
      * @param {U256} amount
      * @returns {Promise<TransactionResult>}
@@ -7556,7 +7743,7 @@ function __wbg_get_imports() {
         const ret = Config.__wrap(arg0);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbg_connect_4b4ca5f12ab32dae = function() { return handleError(function (arg0, arg1) {
+    imports.wbg.__wbg_connect_48fde3afe0494f66 = function() { return handleError(function (arg0, arg1) {
         const ret = window.csprclick.connect(getStringFromWasm0(arg0, arg1));
         return addHeapObject(ret);
     }, arguments) };
@@ -7564,7 +7751,7 @@ function __wbg_get_imports() {
         const ret = Contracts.__wrap(arg0);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbg_disconnect_cb64efc224949ec3 = function() { return handleError(function () {
+    imports.wbg.__wbg_disconnect_80a753d2c1d1fd00 = function() { return handleError(function () {
         const ret = window.csprclick.disconnect();
         return addHeapObject(ret);
     }, arguments) };
@@ -7584,11 +7771,11 @@ function __wbg_get_imports() {
         const ret = fetch(getObject(arg0));
         return addHeapObject(ret);
     };
-    imports.wbg.__wbg_getActiveAccountAsync_88a49641592ee985 = function() { return handleError(function (arg0) {
+    imports.wbg.__wbg_getActiveAccountAsync_ffb5ec85788911c5 = function() { return handleError(function (arg0) {
         const ret = window.csprclick.getActiveAccountAsync(getObject(arg0));
         return addHeapObject(ret);
     }, arguments) };
-    imports.wbg.__wbg_getActivePublicKey_62936859325e00eb = function() { return handleError(function () {
+    imports.wbg.__wbg_getActivePublicKey_baec0916d7d43646 = function() { return handleError(function () {
         const ret = window.csprclick.getActivePublicKey();
         return addHeapObject(ret);
     }, arguments) };
@@ -7628,7 +7815,7 @@ function __wbg_get_imports() {
         const ret = result;
         return ret;
     };
-    imports.wbg.__wbg_isUnlocked_a3fc4e36e2d07d00 = function() { return handleError(function (arg0, arg1) {
+    imports.wbg.__wbg_isUnlocked_c1aba65d8da15afa = function() { return handleError(function (arg0, arg1) {
         const ret = window.csprclick.isUnlocked(getStringFromWasm0(arg0, arg1));
         return addHeapObject(ret);
     }, arguments) };
@@ -7644,7 +7831,7 @@ function __wbg_get_imports() {
         const ret = getObject(arg0).length;
         return ret;
     };
-    imports.wbg.__wbg_log_5dd5630ab2c63ebc = function(arg0, arg1) {
+    imports.wbg.__wbg_log_8cbf5d7df7c20608 = function(arg0, arg1) {
         console.log(getStringFromWasm0(arg0, arg1));
     };
     imports.wbg.__wbg_marketstate_new = function(arg0) {
@@ -7666,7 +7853,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wbg_adapter_694(a, state0.b, arg0, arg1);
+                    return __wbg_adapter_710(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -7709,7 +7896,7 @@ function __wbg_get_imports() {
         const ret = getObject(arg0).next();
         return addHeapObject(ret);
     }, arguments) };
-    imports.wbg.__wbg_on_899c63295dd05aa5 = function() { return handleError(function (arg0, arg1, arg2) {
+    imports.wbg.__wbg_on_cb2286fc7166fb1f = function() { return handleError(function (arg0, arg1, arg2) {
         window.csprclick.on(getStringFromWasm0(arg0, arg1), getObject(arg2));
     }, arguments) };
     imports.wbg.__wbg_parse_def2e24ef1252aff = function() { return handleError(function (arg0, arg1) {
@@ -7727,7 +7914,7 @@ function __wbg_get_imports() {
         const ret = Promise.resolve(getObject(arg0));
         return addHeapObject(ret);
     };
-    imports.wbg.__wbg_send_98ebbcd5cf3de23f = function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
+    imports.wbg.__wbg_send_1bd3fdb4e72c89d6 = function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
         const ret = window.csprclick.send(getStringFromWasm0(arg0, arg1), getStringFromWasm0(arg2, arg3), getObject(arg4));
         return addHeapObject(ret);
     }, arguments) };
@@ -7759,18 +7946,18 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_setsignal_75b21ef3a81de905 = function(arg0, arg1) {
         getObject(arg0).signal = getObject(arg1);
     };
-    imports.wbg.__wbg_signInWithAccount_f916483f9fb67af2 = function() { return handleError(function (arg0) {
+    imports.wbg.__wbg_signInWithAccount_839eee73be580a8c = function() { return handleError(function (arg0) {
         const ret = window.csprclick.signInWithAccount(AccountInfo.__wrap(arg0));
         return addHeapObject(ret);
     }, arguments) };
-    imports.wbg.__wbg_signIn_6b5067c86d553a15 = function() { return handleError(function () {
+    imports.wbg.__wbg_signIn_a9013acf34ddd728 = function() { return handleError(function () {
         window.csprclick.signIn();
     }, arguments) };
-    imports.wbg.__wbg_signMessage_765bdba12afc4182 = function() { return handleError(function (arg0, arg1, arg2, arg3) {
+    imports.wbg.__wbg_signMessage_fe7f0e3562c14314 = function() { return handleError(function (arg0, arg1, arg2, arg3) {
         const ret = window.csprclick.signMessage(getStringFromWasm0(arg0, arg1), getStringFromWasm0(arg2, arg3));
         return addHeapObject(ret);
     }, arguments) };
-    imports.wbg.__wbg_signOut_1cb8dbfb1401b84d = function() { return handleError(function () {
+    imports.wbg.__wbg_signOut_efe4b11b7d0d2197 = function() { return handleError(function () {
         window.csprclick.signOut();
     }, arguments) };
     imports.wbg.__wbg_signal_aaf9ad74119f20a4 = function(arg0) {
@@ -7805,7 +7992,7 @@ function __wbg_get_imports() {
         const ret = JSON.stringify(getObject(arg0));
         return addHeapObject(ret);
     }, arguments) };
-    imports.wbg.__wbg_switchAccount_882c812d7b7618fc = function() { return handleError(function () {
+    imports.wbg.__wbg_switchAccount_65080f1b47339056 = function() { return handleError(function () {
         const ret = window.csprclick.switchAccount();
         return addHeapObject(ret);
     }, arguments) };
@@ -7876,20 +8063,20 @@ function __wbg_get_imports() {
         const ret = false;
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper1699 = function(arg0, arg1, arg2) {
-        const ret = makeClosure(arg0, arg1, 282, __wbg_adapter_38);
+    imports.wbg.__wbindgen_closure_wrapper1752 = function(arg0, arg1, arg2) {
+        const ret = makeClosure(arg0, arg1, 289, __wbg_adapter_38);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper1701 = function(arg0, arg1, arg2) {
-        const ret = makeClosure(arg0, arg1, 282, __wbg_adapter_41);
+    imports.wbg.__wbindgen_closure_wrapper1754 = function(arg0, arg1, arg2) {
+        const ret = makeClosure(arg0, arg1, 289, __wbg_adapter_41);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper4769 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 691, __wbg_adapter_44);
+    imports.wbg.__wbindgen_closure_wrapper4765 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 697, __wbg_adapter_44);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper4898 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 733, __wbg_adapter_47);
+    imports.wbg.__wbindgen_closure_wrapper4893 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 739, __wbg_adapter_47);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_debug_string = function(arg0, arg1) {

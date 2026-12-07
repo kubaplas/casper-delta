@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* Dark mode is driven by the `dark` class on <html>, set before first paint in index.html. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Dark mode follows data-theme on <html>: set before the first paint in index.html, then by the
+   CSPR.click bar's theme switch. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -12,7 +13,7 @@
     color-scheme: light;
   }
 
-  html.dark {
+  html[data-theme="dark"] {
     color-scheme: dark;
   }
 

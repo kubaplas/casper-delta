@@ -22,7 +22,6 @@ function computeBuildHash(): string {
   const filesToHash = [
     path.join(baseDir, 'dist', 'src', 'main.js'),
     path.join(baseDir, 'dist', 'styles.css'),
-    path.join(baseDir, 'cspr-click.js'),
     path.join(baseDir, 'node_modules', 'casper-delta-wasm-client', 'casper_delta_wasm_client.js'),
   ];
   const hash = crypto.createHash('md5');
@@ -70,7 +69,6 @@ function rpcProxyLogger(proxyLabel: string) {
 
 // Parse JSON bodies so we can log them on proxy errors
 app.use('/rpc', express.json({ limit: '1mb' }));
-app.use('/speculative/rpc', express.json({ limit: '1mb' }));
 
 // Proxy for Casper RPC endpoints
 app.use(
@@ -85,23 +83,10 @@ app.use(
   })
 );
 
-app.use(
-  '/speculative/rpc',
-  createProxyMiddleware({
-    target: 'https://testnet-speculative-rpc.odra.dev/rpc',
-    changeOrigin: true,
-    pathRewrite: {
-      '^/speculative/rpc': ''
-    },
-    ...rpcProxyLogger('SPEC-RPC'),
-  })
-);
-
 // Serve the main application
 app.get('/', (req, res) => {
   const appMode = process.env.APP_MODE || 'competition';
   const rpcUrl = process.env.RPC_URL;
-  const speculativeRpcUrl = process.env.SPECULATIVE_RPC_URL;
   const chainName = process.env.CHAIN_NAME;
   const explorerBase = process.env.EXPLORER_BASE;
   const marketContract = process.env.MARKET_CONTRACT_ADDRESS;
@@ -112,12 +97,11 @@ app.get('/', (req, res) => {
   const csprClickAppId = process.env.CSPR_CLICK_APP_ID;
   
   // Validate required environment variables
-  if (!rpcUrl || !speculativeRpcUrl || !chainName || !explorerBase || 
+  if (!rpcUrl || !chainName || !explorerBase || 
       !marketContract || !wcsprContract || !longTokenContract || !shortTokenContract ||
       !csprClickAppName || !csprClickAppId) {
     console.error('Missing required environment variables:', {
       RPC_URL: !!rpcUrl,
-      SPECULATIVE_RPC_URL: !!speculativeRpcUrl,
       CHAIN_NAME: !!chainName,
       EXPLORER_BASE: !!explorerBase,
       MARKET_CONTRACT_ADDRESS: !!marketContract,
@@ -141,7 +125,6 @@ app.get('/', (req, res) => {
         `<head>\n  <script>
     window.APP_MODE = '${appMode}';
     window.RPC_URL = '${rpcUrl}';
-    window.SPECULATIVE_RPC_URL = '${speculativeRpcUrl}';
     window.CHAIN_NAME = '${chainName}';
     window.EXPLORER_BASE = '${explorerBase}';
     window.MARKET_CONTRACT_ADDRESS = '${marketContract}';
@@ -150,15 +133,13 @@ app.get('/', (req, res) => {
     window.SHORT_TOKEN_CONTRACT_ADDRESS = '${shortTokenContract}';
     window.CSPR_CLICK_APP_NAME = '${csprClickAppName}';
     window.CSPR_CLICK_APP_ID = '${csprClickAppId}';
+    window.MAINNET_SITE_URL = ${JSON.stringify(process.env.MAINNET_SITE_URL || '')};
+    window.TESTNET_SITE_URL = ${JSON.stringify(process.env.TESTNET_SITE_URL || '')};
   </script>`
       );
 
       // Cache-busting: append ?v=HASH to local script sources and importmap entries
       injectedHtml = injectedHtml
-        .replace(
-          /src="(cspr-click\.js)"/g,
-          `src="$1?v=${buildHash}"`
-        )
         .replace(
           /src="(dist\/src\/main\.js)"/g,
           `src="$1?v=${buildHash}"`

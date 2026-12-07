@@ -1,66 +1,47 @@
 import * as dom from "../dom.js";
-import { setConnected, setAddress, setBalances, setConsolidatedData, client, connected } from "../data/state.js";
+import { setConnected, setAddress, setBalances, setConsolidatedData, client, connected, address } from "../data/state.js";
 import { refreshAllData, refreshMarketStateOnly, setFallbackValues } from "../data/fetch.js";
 import { hideTransaction } from "../ui/modals.js";
 import { renderTradePanel } from "../trading/tradePanel.js";
 import { setAccountLoading, setCsprLoading } from "../ui/loaders.js";
 import { setHistoryAccount } from "../data/txHistory.js";
-// ---------- Wallet Connection State ----------
-// Guard to prevent re-entrant disconnect calls (e.g., from CSPR.click callback loop)
-let isDisconnecting = false;
-// ---------- Wallet Connection Functions ----------
-/**
- * Connect wallet (trigger CSPR.click sign in)
- */
+// The CSPR.click top bar owns sign in, the account menu, switching accounts and sign out. This
+// module only follows the account it reports and lays the page out for it.
+/** Opens CSPR.click's wallet dialog, the same one as the top bar's "Sign in". */
 export async function connect() {
-    try {
-        await client.signIn();
-    }
-    catch (error) {
-        console.error("Error during sign in:", error);
-        throw error;
-    }
+    await client.signIn();
 }
 /**
- * Handle successful connection
+ * The account CSPR.click reports changed. `loadData` is false during start-up, which loads the
+ * data itself once it knows whether a session was restored.
  */
-export async function onConnect(publicKey, skipDataLoad = false) {
-    // Reset disconnect guard when connecting
-    isDisconnecting = false;
+export async function onAccountChange(account, loadData = true) {
+    if (!account) {
+        if (connected)
+            await onSignedOut(loadData);
+        else
+            enableDisconnectedMode();
+        return;
+    }
+    if (connected && address === account.publicKey)
+        return;
+    await onConnect(account.publicKey, loadData);
+}
+async function onConnect(publicKey, loadData) {
     setConnected(true);
     setAddress(publicKey);
     setHistoryAccount(publicKey);
-    dom.addressSpan.textContent = `${publicKey.slice(0, 5)}…${publicKey.slice(-5)}`;
-    // Clear old account data immediately to prevent showing stale data
+    // Clear the previous account's data at once so it is never shown for this one.
     setConsolidatedData(null);
     setBalances(null);
     setFallbackValues();
-    // Placeholders until the account data arrives (refreshAllData clears them).
     setAccountLoading(true);
     setCsprLoading(true);
     showSignedInLayout();
-    if (!skipDataLoad) {
-        // Small delay to ensure UI has time to clear before fetching new data
-        await new Promise(resolve => setTimeout(resolve, 100));
+    if (loadData)
         await refreshAllData();
-    }
 }
-/**
- * Disconnect wallet
- */
-export async function disconnect() {
-    // Prevent re-entrant calls (CSPR.click callback can trigger this again)
-    if (isDisconnecting || !connected) {
-        console.log("Disconnect already in progress or not connected, skipping");
-        return;
-    }
-    isDisconnecting = true;
-    try {
-        await client.signOut();
-    }
-    catch (e) {
-        console.warn("Error during signOut:", e);
-    }
+async function onSignedOut(loadData) {
     setConnected(false);
     setAddress(null);
     setHistoryAccount(null);
@@ -69,21 +50,23 @@ export async function disconnect() {
     setFallbackValues();
     hideTransaction();
     enableDisconnectedMode();
-    // Load market data without wallet
-    try {
-        await refreshMarketStateOnly();
-    }
-    catch (error) {
-        console.error("Failed to load market data after disconnect:", error);
-    }
-    finally {
-        isDisconnecting = false;
+    if (loadData) {
+        try {
+            await refreshMarketStateOnly();
+        }
+        catch (error) {
+            console.error("Failed to load market data after sign out:", error);
+        }
     }
 }
 // ---------- Layout Modes ----------
+/** Placeholders in the account card while a restored session is being confirmed. */
+export function showAccountPending() {
+    dom.accountLoading.classList.remove("hidden");
+    dom.accountSignedOut.classList.add("hidden");
+    dom.accountSignedIn.classList.add("hidden");
+}
 function showSignedInLayout() {
-    dom.connectBtn.classList.add("hidden");
-    dom.disconnectSection.classList.remove("hidden");
     dom.accountLoading.classList.add("hidden");
     dom.accountSignedOut.classList.add("hidden");
     dom.accountSignedIn.classList.remove("hidden");
@@ -91,14 +74,8 @@ function showSignedInLayout() {
     dom.activitySection.classList.remove("hidden");
     renderTradePanel();
 }
-/**
- * Show the signed-out layout: one sign-in call to action instead of disabled controls.
- */
+/** The signed-out layout: one sign-in call to action instead of disabled controls. */
 export function enableDisconnectedMode() {
-    dom.addressSpan.textContent = "";
-    dom.connectBtn.classList.remove("hidden");
-    dom.disconnectSection.classList.add("hidden");
-    dom.addressDropdownMenu.classList.add("hidden");
     dom.accountLoading.classList.add("hidden");
     dom.accountSignedOut.classList.remove("hidden");
     dom.accountSignedIn.classList.add("hidden");

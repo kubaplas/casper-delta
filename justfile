@@ -36,7 +36,18 @@ prepare:
 build:
     cargo odra build
     cargo odra generate-client
+    just web-schemas
     cd casper-delta-web && npm install && npm run build
+
+# The web reads contract storage with odra-storage-reader, which needs each contract's schema.
+# styks_price_feed_schema.json is generated from the styks-contracts dependency and kept as is.
+web-schemas:
+    for c in market position_token wrapped_native_token faucetable_wcspr; do cp resources/casper_contract_schemas/${c}_schema.json casper-delta-web/schemas/; done
+
+# The web's TypeScript port of the contract arithmetic, checked against the Rust code.
+test-web:
+    cargo test -p casper-delta-contracts --lib web_fixtures
+    cd casper-delta-web && npm test
 
 run-web:
     cd casper-delta-web && npm run build && npm run dev:production

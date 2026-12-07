@@ -7,12 +7,10 @@ export const APP_MODE = (window as any).APP_MODE || 'competition';
 // RPC configuration - injected by server from environment variables
 // Will throw if not configured
 if (!(window as any).RPC_URL) throw new Error('RPC_URL not configured');
-if (!(window as any).SPECULATIVE_RPC_URL) throw new Error('SPECULATIVE_RPC_URL not configured');
 if (!(window as any).CHAIN_NAME) throw new Error('CHAIN_NAME not configured');
 if (!(window as any).EXPLORER_BASE) throw new Error('EXPLORER_BASE not configured');
 
 export const RPC_URL = (window as any).RPC_URL;
-export const SPECULATIVE_RPC_URL = (window as any).SPECULATIVE_RPC_URL;
 export const CHAIN_NAME = (window as any).CHAIN_NAME;
 export const EXPLORER_BASE = (window as any).EXPLORER_BASE;
 
@@ -90,6 +88,9 @@ export function getErrorDescription(code: number): string {
         8012: "The amount is too small to mint any position tokens",
         8013: "This side has no liquidity behind its tokens, so deposits are disabled",
         8014: "The amount exceeds the side's total token supply",
+        8015: "Enter an amount greater than zero",
+        8016: "These tokens are currently worth nothing, so there is nothing to flip",
+        8017: "The price moved before your flip ran; you would have received less than expected. Please try again",
         8401: "Unauthorized operation",
 
         // Position token errors

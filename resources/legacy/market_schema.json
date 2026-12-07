@@ -245,6 +245,53 @@
       ]
     },
     {
+      "name": "PositionFlipped",
+      "args": [
+        {
+          "name": "user",
+          "ty": "Key",
+          "is_ref": false,
+          "is_slice": false,
+          "is_required": true
+        },
+        {
+          "name": "from_long",
+          "ty": "Bool",
+          "is_ref": false,
+          "is_slice": false,
+          "is_required": true
+        },
+        {
+          "name": "tokens_burned",
+          "ty": "U256",
+          "is_ref": false,
+          "is_slice": false,
+          "is_required": true
+        },
+        {
+          "name": "wcspr_amount",
+          "ty": "U256",
+          "is_ref": false,
+          "is_slice": false,
+          "is_required": true
+        },
+        {
+          "name": "tokens_minted",
+          "ty": "U256",
+          "is_ref": false,
+          "is_slice": false,
+          "is_required": true
+        },
+        {
+          "name": "fee_collected",
+          "ty": "U256",
+          "is_ref": false,
+          "is_slice": false,
+          "is_required": true
+        }
+      ]
+    },
+    {
       "name": "RoleAdminChanged",
       "args": [
         {
@@ -433,14 +480,14 @@
       "name": "deposit_long_from",
       "args": [
         {
-          "name": "sender",
+          "name": "_sender",
           "ty": "Key",
           "is_ref": false,
           "is_slice": false,
           "is_required": true
         },
         {
-          "name": "wcspr_amount",
+          "name": "_wcspr_amount",
           "ty": "U256",
           "is_ref": false,
           "is_slice": false,
@@ -472,14 +519,14 @@
       "name": "deposit_short_from",
       "args": [
         {
-          "name": "sender",
+          "name": "_sender",
           "ty": "Key",
           "is_ref": false,
           "is_slice": false,
           "is_required": true
         },
         {
-          "name": "wcspr_amount",
+          "name": "_wcspr_amount",
           "ty": "U256",
           "is_ref": false,
           "is_slice": false,
@@ -558,6 +605,52 @@
         },
         {
           "name": "short_token_amount",
+          "ty": "U256",
+          "is_ref": false,
+          "is_slice": false,
+          "is_required": true
+        }
+      ],
+      "is_mutable": true,
+      "return_ty": "Unit",
+      "ty": "Public",
+      "attributes": []
+    },
+    {
+      "name": "flip_long_to_short",
+      "args": [
+        {
+          "name": "long_token_amount",
+          "ty": "U256",
+          "is_ref": false,
+          "is_slice": false,
+          "is_required": true
+        },
+        {
+          "name": "min_wcspr_out",
+          "ty": "U256",
+          "is_ref": false,
+          "is_slice": false,
+          "is_required": true
+        }
+      ],
+      "is_mutable": true,
+      "return_ty": "Unit",
+      "ty": "Public",
+      "attributes": []
+    },
+    {
+      "name": "flip_short_to_long",
+      "args": [
+        {
+          "name": "short_token_amount",
+          "ty": "U256",
+          "is_ref": false,
+          "is_slice": false,
+          "is_required": true
+        },
+        {
+          "name": "min_wcspr_out",
           "ty": "U256",
           "is_ref": false,
           "is_slice": false,

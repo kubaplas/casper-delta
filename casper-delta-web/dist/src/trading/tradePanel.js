@@ -1,6 +1,7 @@
 import { setGas, U256, U512, Address } from "casper-delta-wasm-client";
 import { DEFAULT_GAS_AMOUNT, CONTRACT_ADDRESSES, isProductionMode } from "../config.js";
 import * as dom from "../dom.js";
+import { isWalletReady } from "../wallet/casper.js";
 import { showError } from "../ui/modals.js";
 import { sanitizeNumericInput } from "../ui/utils.js";
 import { formatDisplay, formatWcspr, formatInputAmount, parseAmountToBigInt } from "../ui/formatters.js";
@@ -18,6 +19,9 @@ const DEFAULT_FEE_DIVISOR = 200n;
 const TX_FEE = DEFAULT_GAS_AMOUNT;
 // CSPR kept in the wallet when wrapping, to pay for closing the position and unwrapping later.
 const EXIT_RESERVE = 10000000000n; // 10 CSPR
+// A flip reverts if the WCSPR moved into the other side ends up more than this below the
+// preview, e.g. because a price update lands first. In basis points: 100 = 1%.
+const FLIP_SLIPPAGE_BPS = 100n;
 const SIDE_HINTS = {
     long: "Profit when the CSPR price goes up.",
     short: "Profit when the CSPR price goes down.",
@@ -44,6 +48,7 @@ export function setAccountUnavailableReason(reason) {
     accountUnavailableReason = reason;
 }
 const capitalize = (s) => s[0].toUpperCase() + s.slice(1);
+const opposite = (s) => (s === "long" ? "short" : "long");
 // ---------- Derived values ----------
 function sideAccount() {
     const data = consolidatedData?.addressMarketState;
@@ -58,10 +63,10 @@ function sideAccount() {
         value: (isLong ? data.long_position_value : data.short_position_value).toBigInt(),
     };
 }
-function sidePool() {
+function sidePool(of = side) {
     if (!marketState)
         return null;
-    return side === "long"
+    return of === "long"
         ? { liquidity: marketState.long_liquidity.toBigInt(), supply: marketState.long_total_supply.toBigInt() }
         : { liquidity: marketState.short_liquidity.toBigInt(), supply: marketState.short_total_supply.toBigInt() };
 }
@@ -94,6 +99,38 @@ function openPlan(account, amount) {
     const wrap = amount > account.wcspr ? amount - account.wcspr : 0n;
     const approve = amount > account.allowance;
     return { wrap, approve, transactions: 1 + (wrap > 0n ? 1 : 0) + (approve ? 1 : 0) };
+}
+/** Mirrors MarketState::on_withdraw in the contract: WCSPR released for burning `tokens`. */
+function releasedFor(pool, tokens) {
+    if (pool.supply === 0n || tokens > pool.supply)
+        return 0n;
+    if (tokens === pool.supply)
+        return pool.liquidity;
+    return (pool.liquidity * tokens) / pool.supply;
+}
+/** Mirrors MarketState::on_deposit in the contract: tokens minted for depositing `net`. */
+function mintedFor(pool, net) {
+    if (pool.supply === 0n || pool.liquidity === 0n)
+        return net;
+    return (pool.supply * (pool.liquidity + net)) / pool.liquidity - pool.supply;
+}
+/** A pool whose tokens have no liquidity behind them; the contract refuses deposits into it. */
+function isWipedOut(pool) {
+    return pool.liquidity === 0n && pool.supply > 0n;
+}
+/** Mirrors Market::flip_unchecked: a close fee, then an open fee on what is left. */
+function quoteFlip(tokens) {
+    const from = sidePool();
+    const to = sidePool(opposite(side));
+    if (!from || !to)
+        return null;
+    const divisor = feeDivisor();
+    const released = releasedFor(from, tokens);
+    const closeFee = released / divisor;
+    const afterClose = released - closeFee;
+    const openFee = afterClose / divisor;
+    const moved = afterClose - openFee;
+    return { fee: closeFee + openFee, moved, minted: mintedFor(to, moved) };
 }
 function tokensToClose(account, wcsprValue) {
     // Clamp: balances may have changed (e.g. after a refresh) since the chip was clicked.
@@ -133,6 +170,21 @@ function resolveAction() {
             return { kind: "disabled", label: "Amount too small" };
         return { kind: "close", tokens };
     }
+    if (mode === "flip") {
+        if (account.tokens === 0n)
+            return { kind: "disabled", label: `No ${side} position to flip` };
+        const target = sidePool(opposite(side));
+        if (target && isWipedOut(target))
+            return { kind: "disabled", label: `The ${opposite(side)} side is closed` };
+        if (!amount)
+            return { kind: "disabled", label: "Enter an amount" };
+        const tokens = tokensToClose(account, amount);
+        const quote = tokens > 0n ? quoteFlip(tokens) : null;
+        if (!quote || quote.moved === 0n || quote.minted === 0n)
+            return { kind: "disabled", label: "Amount too small" };
+        const minOut = (quote.moved * (10000n - FLIP_SLIPPAGE_BPS)) / 10000n;
+        return { kind: "flip", tokens, minOut };
+    }
     if (!amount)
         return { kind: "disabled", label: "Enter an amount" };
     if (amount > maxOpenAmount(account)) {
@@ -152,11 +204,28 @@ function renderPreview(account) {
     const amount = enteredAmount();
     const pool = sidePool();
     const tokenSymbol = side.toUpperCase();
-    dom.previewReceiveLabel.textContent = mode === "open" ? "You get (est.)" : "You receive (est.)";
+    dom.previewReceiveLabel.textContent = mode === "close" ? "You receive (est.)" : "You get (est.)";
     const wrap = mode === "open" && amount && account && amount > account.wcspr ? amount - account.wcspr : 0n;
     dom.previewWrapRow.hidden = wrap === 0n;
     dom.previewWrap.textContent = `${formatDisplay(wrap)} CSPR`;
-    dom.previewAfterLabel.textContent = `${capitalize(side)} position after`;
+    dom.previewAfterLabel.textContent = `${capitalize(mode === "flip" ? opposite(side) : side)} position after`;
+    if (mode === "flip") {
+        // Fee covers both legs: closing this side and opening the other.
+        dom.previewFeePct.textContent = `2 × ${dom.previewFeePct.textContent}`;
+        const target = opposite(side);
+        const targetValue = targetPositionValue();
+        const quote = amount && account ? quoteFlip(tokensToClose(account, amount)) : null;
+        if (!quote) {
+            dom.previewFee.textContent = "—";
+            dom.previewReceive.textContent = "—";
+            dom.previewAfter.textContent = targetValue === null ? "—" : formatWcspr(targetValue);
+            return;
+        }
+        dom.previewFee.textContent = formatWcspr(quote.fee);
+        dom.previewReceive.textContent = `${formatDisplay(quote.minted)} ${target.toUpperCase()}`;
+        dom.previewAfter.textContent = targetValue === null ? "—" : formatWcspr(targetValue + quote.moved);
+        return;
+    }
     if (!amount || !pool) {
         dom.previewFee.textContent = "—";
         dom.previewReceive.textContent = "—";
@@ -164,28 +233,29 @@ function renderPreview(account) {
         return;
     }
     if (mode === "open") {
-        // Mirrors MarketState::on_deposit in the contract.
         const fee = amount / divisor;
         const net = amount - fee;
-        const minted = pool.supply === 0n || pool.liquidity === 0n
-            ? net
-            : (pool.supply * (pool.liquidity + net)) / pool.liquidity - pool.supply;
+        const minted = mintedFor(pool, net);
         dom.previewFee.textContent = formatWcspr(fee);
         dom.previewReceive.textContent = `${formatDisplay(minted)} ${tokenSymbol}`;
         dom.previewAfter.textContent = account ? formatWcspr(account.value + net) : "—";
         return;
     }
-    // Mirrors MarketState::on_withdraw in the contract.
     const tokens = account ? tokensToClose(account, amount) : 0n;
-    const released = pool.supply === 0n || tokens > pool.supply
-        ? 0n
-        : pool.liquidity - (pool.liquidity * (pool.supply - tokens)) / pool.supply;
+    const released = releasedFor(pool, tokens);
     const fee = released / divisor;
     dom.previewFee.textContent = formatWcspr(fee);
     dom.previewReceive.textContent = formatWcspr(released - fee);
     dom.previewAfter.textContent = account
         ? formatWcspr(account.value > released ? account.value - released : 0n)
         : "—";
+}
+/** Current value of the user's position on the other side, the one a flip moves into. */
+function targetPositionValue() {
+    const data = consolidatedData?.addressMarketState;
+    if (!connected || !data)
+        return null;
+    return (side === "long" ? data.short_position_value : data.long_position_value).toBigInt();
 }
 function renderSubmit(action) {
     const btn = dom.tradeSubmitBtn;
@@ -195,7 +265,7 @@ function renderSubmit(action) {
         case "sign-in":
             btn.textContent = "Sign in to trade";
             btn.classList.add("btn-primary");
-            btn.disabled = dom.connectBtn.disabled;
+            btn.disabled = !isWalletReady();
             break;
         case "disabled":
             btn.textContent = action.label;
@@ -222,6 +292,11 @@ function renderSubmit(action) {
         case "close":
             btn.textContent = `Close ${side}`;
             btn.classList.add(sideClass);
+            btn.disabled = false;
+            break;
+        case "flip":
+            btn.textContent = `Flip ${side} to ${opposite(side)}`;
+            btn.classList.add(side === "long" ? "btn-short" : "btn-long");
             btn.disabled = false;
             break;
     }
@@ -263,11 +338,12 @@ export function renderTradePanel() {
     dom.sideShortBtn.setAttribute("aria-pressed", String(side === "short"));
     dom.modeOpenBtn.setAttribute("aria-pressed", String(mode === "open"));
     dom.modeCloseBtn.setAttribute("aria-pressed", String(mode === "close"));
+    dom.modeFlipBtn.setAttribute("aria-pressed", String(mode === "flip"));
     dom.sideHint.textContent = SIDE_HINTS[side];
     const account = sideAccount();
     const maxOpen = account ? maxOpenAmount(account) : 0n;
     const includesCspr = !!account && maxOpen > account.wcspr;
-    dom.tradeAvailableLabel.textContent = mode === "close"
+    dom.tradeAvailableLabel.textContent = mode !== "open"
         ? `${capitalize(side)} position`
         : includesCspr ? "Available" : "Balance";
     dom.tradeAvailableValue.textContent = account
@@ -391,6 +467,27 @@ async function closePosition(tokens) {
         onTransactionSentFailure(e, `Failed to close ${tradedSide} position`);
     }
 }
+async function flipPosition(tokens, minOut) {
+    if (!transactionPreCheck("Please sign in to trade"))
+        return;
+    const from = side;
+    const to = opposite(from);
+    beginTransaction({ kind: `flip-to-${to}`, amount: `${formatDisplay(tokens)} ${from.toUpperCase()}` });
+    showTransactionPopup(`Flip ${from} to ${to}`);
+    disableTransactionButtons();
+    try {
+        setGas(DEFAULT_GAS_AMOUNT);
+        const amount = new U256(tokens.toString());
+        const minimum = new U256(minOut.toString());
+        checkSendResult(await (from === "long"
+            ? market.flipLongToShort(amount, minimum)
+            : market.flipShortToLong(amount, minimum)));
+        clearAmount();
+    }
+    catch (e) {
+        onTransactionSentFailure(e, `Failed to flip ${from} to ${to}`);
+    }
+}
 async function submit() {
     const action = resolveAction();
     // Wrap and approve are only steps towards opening; remember the trade so it can continue.
@@ -441,6 +538,8 @@ async function runAction(action) {
             return openPosition(action.amount);
         case "close":
             return closePosition(action.tokens);
+        case "flip":
+            return flipPosition(action.tokens, action.minOut);
         case "disabled":
             return;
     }
@@ -455,6 +554,7 @@ export function initTradePanel() {
     dom.sideShortBtn.addEventListener("click", () => setSide("short"));
     dom.modeOpenBtn.addEventListener("click", () => setMode("open"));
     dom.modeCloseBtn.addEventListener("click", () => setMode("close"));
+    dom.modeFlipBtn.addEventListener("click", () => setMode("flip"));
     dom.tradeAmountInput.addEventListener("input", (e) => {
         sanitizeNumericInput(e);
         flow = null;

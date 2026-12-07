@@ -11,12 +11,14 @@
     "dev:production": "APP_MODE=production tsx watch --clear-screen=false index.ts",
     "dev:competition": "APP_MODE=competition tsx watch --clear-screen=false index.ts",
     "build:css": "tailwindcss -i src/styles.css -o dist/styles.css --minify",
-    "watch:css": "tailwindcss -i src/styles.css -o dist/styles.css --watch"
+    "watch:css": "tailwindcss -i src/styles.css -o dist/styles.css --watch",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "casper-delta-wasm-client": "file:../casper_delta_client/pkg-web",
     "dotenv": "^17.2.3",
-    "express": "^4.18.2"
+    "express": "^4.18.2",
+    "odra-storage-reader": "file:vendor/odra-storage-reader"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.1.14",

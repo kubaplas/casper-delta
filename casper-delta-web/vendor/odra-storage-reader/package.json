@@ -1,0 +1,27 @@
+{
+  "name": "odra-storage-reader",
+  "type": "module",
+  "collaborators": [
+    "Jakub Płaskonka <kuba@odra.dev>",
+    "Krzysztof Pobiarżyn <krzysztof@odra.dev>",
+    "Maciej Zieliński <maciej@odra.dev>"
+  ],
+  "description": "Reads the storage of a deployed Odra contract from a frontend, without calling it.",
+  "version": "2.11.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/odradev/odra"
+  },
+  "files": [
+    "odra_storage_reader_bg.wasm",
+    "odra_storage_reader.js",
+    "odra_storage_reader.d.ts"
+  ],
+  "main": "odra_storage_reader.js",
+  "homepage": "https://odra.dev/docs",
+  "types": "odra_storage_reader.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

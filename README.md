@@ -32,6 +32,8 @@ The Market contract has the following functions:
 - deposit_short(&self, amount: U256, price_data: OracleProof)
 - withdraw_long(&self, amount: U256, price_data: OracleProof)
 - withdraw_short(&self, amount: U256, price_data: OracleProof)
+- flip_long_to_short(&mut self, long_token_amount: U256, min_wcspr_out: U256)
+- flip_short_to_long(&mut self, short_token_amount: U256, min_wcspr_out: U256)
 - get_long_balance(&self, addr: Address) -> U256
 - get_short_balance(&self, addr: Address) -> U256
 - get_total_deposit(&self) -> U256
@@ -120,6 +122,15 @@ $T(i+1) = T(i) - W$
 $\Delta L(i+1) = L(i) \times \frac{W}{T(i)}$
 
 $L(i+1) = L(i) - \Delta L$
+
+## Position flip
+
+A flip moves a position to the other side in one transaction: it withdraws $W$
+tokens from one side and deposits the result into the other, at the same price.
+The WCSPR never leaves the market, so no allowance is needed. Both the close
+and the open fee are charged, so a flip costs the same as closing and reopening.
+The transaction reverts when the net amount moved into the other side is below
+`min_wcspr_out` (0 disables the check).
 
 ## Example 1: Price goes up by more then 100%
 
@@ -216,3 +227,13 @@ $T(i+1) = 1000 - 100 = 900 \text{ LONG}$
 $\Delta L(i+1) = 400 \times (1 - \frac{900}{1000}) = 400 \times 0.1 = 40 \text{ CSPR}$
 
 $L(i+1) = 400 - 40 = 360 \text{ CSPR}$
+
+## Web client: reading the chain
+
+`casper-delta-web` sends transactions through the generated wasm client (`casper_delta_client`), but it does not call the contracts' view entry points: those need a speculative-execution node, and no public one is available. It reads contract storage instead:
+
+- `odra-storage-reader` (vendored in `casper-delta-web/vendor`, built from Odra 2.11.0 with `wasm-pack build --target web`) locates each field in storage and decodes it, using the contract schemas in `casper-delta-web/schemas` (`just web-schemas` copies them from `resources/`).
+- `src/data/chainReader.ts` reads the market, the Styks price feed and the tokens at one state root hash.
+- `src/data/marketMath.ts` redoes what the view entry points computed: the Styks TWAP and the rebalance to it, and position values.
+
+`just test-web` checks that port against fixtures computed by the Rust code (`web_fixtures` in `system.rs`).

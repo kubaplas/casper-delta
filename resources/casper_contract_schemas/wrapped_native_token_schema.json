@@ -1,15 +1,15 @@
 {
   "casper_contract_schema_version": 1,
-  "toolchain": "rustc 1.85.0-nightly (d117b7f21 2024-12-31)",
-  "authors": [
-    "Jakub Płaskonka <kuba@odra.dev>",
-    "Krzysztof Pobiarżyn <krzysztof@odra.dev>",
-    "Maciej Zieliński <maciej@odra.dev>"
-  ],
-  "repository": "https://github.com/odradev/odra",
-  "homepage": "https://odra.dev/docs",
+  "toolchain": "rustc 1.94.0-nightly (8d670b93d 2025-12-31)",
+  "toolkit": {
+    "name": "Odra",
+    "version": "2.11.0"
+  },
+  "authors": [],
+  "repository": null,
+  "homepage": null,
   "contract_name": "WrappedNativeToken",
-  "contract_version": "2.5.0",
+  "contract_version": "0.2.0",
   "types": [
     {
       "struct": {
@@ -236,6 +236,7 @@
       "name": "deposit",
       "description": "Deposits native tokens into the contract.",
       "is_mutable": true,
+      "is_payable": true,
       "arguments": [
         {
           "name": "__cargo_purse",
@@ -252,6 +253,7 @@
       "name": "withdraw",
       "description": "Withdraws native tokens from the contract.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "amount",
@@ -266,8 +268,9 @@
     },
     {
       "name": "withdraw_to",
-      "description": "Withdraws native tokens from the contract to a specific recipient.",
+      "description": "Withdraws native tokens from the contract to a specific recipient. This allows the caller to burn their wrapped tokens and send the native tokens directly to a different address, avoiding the need for intermediate transfers.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "recipient",
@@ -290,6 +293,7 @@
       "name": "allowance",
       "description": "Sets the allowance for `spender` to spend `amount` of the caller's tokens.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [
         {
           "name": "owner",
@@ -312,6 +316,7 @@
       "name": "balance_of",
       "description": "Returns the balance of `address`.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [
         {
           "name": "address",
@@ -328,6 +333,7 @@
       "name": "total_supply",
       "description": "Returns the total supply of the token.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "U256",
       "is_contract_context": true,
@@ -337,6 +343,7 @@
       "name": "decimals",
       "description": "Returns the number of decimals used by the token.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "U8",
       "is_contract_context": true,
@@ -346,6 +353,7 @@
       "name": "symbol",
       "description": "Returns the symbol of the token.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "String",
       "is_contract_context": true,
@@ -355,6 +363,7 @@
       "name": "name",
       "description": "Returns the name of the token.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "String",
       "is_contract_context": true,
@@ -364,6 +373,7 @@
       "name": "approve",
       "description": "Approves `spender` to spend `amount` of the caller's tokens.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "spender",
@@ -386,6 +396,7 @@
       "name": "transfer_from",
       "description": "Transfers `amount` of the owners tokens to `recipient` using allowance.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "owner",
@@ -414,6 +425,7 @@
       "name": "transfer",
       "description": "Transfers `amount` of the caller's tokens to `recipient`.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "recipient",
@@ -498,6 +510,69 @@
         "description": "The arg name for telling the installer that the contract is being upgraded.",
         "ty": "Bool",
         "optional": false
+      }
+    ]
+  },
+  "storage": {
+    "kind": "module",
+    "fields": [
+      {
+        "name": "token",
+        "index": 1,
+        "kind": "module",
+        "fields": [
+          {
+            "name": "decimals",
+            "index": 1,
+            "kind": "named_key",
+            "named_key": "decimals",
+            "ty": "U8"
+          },
+          {
+            "name": "symbol",
+            "index": 2,
+            "kind": "named_key",
+            "named_key": "symbol",
+            "ty": "String"
+          },
+          {
+            "name": "name",
+            "index": 3,
+            "kind": "named_key",
+            "named_key": "name",
+            "ty": "String"
+          },
+          {
+            "name": "total_supply",
+            "index": 4,
+            "kind": "named_key",
+            "named_key": "total_supply",
+            "ty": "U256"
+          },
+          {
+            "name": "balances",
+            "index": 5,
+            "kind": "dictionary",
+            "dictionary": "balances",
+            "key": "Key",
+            "key_encoding": "base64",
+            "value": "U256"
+          },
+          {
+            "name": "allowances",
+            "index": 6,
+            "kind": "dictionary",
+            "dictionary": "allowances",
+            "key": {
+              "Tuple2": [
+                "Key",
+                "Key"
+              ]
+            },
+            "key_encoding": "hex_hash",
+            "value": "U256"
+          }
+        ]
       }
     ]
   }

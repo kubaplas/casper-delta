@@ -10,6 +10,8 @@ const TITLES = {
     "open-short": "Open short",
     "close-long": "Close long",
     "close-short": "Close short",
+    "flip-to-long": "Flip short to long",
+    "flip-to-short": "Flip long to short",
     "approve": "Approve WCSPR",
     "wrap": "Wrap CSPR",
     "unwrap": "Unwrap WCSPR",

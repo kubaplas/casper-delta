@@ -219,6 +219,22 @@ impl CasperShortsWorld {
         }
     }
 
+    pub fn try_flip(
+        &mut self,
+        account: Account,
+        from: TokenKind,
+        amount: U256,
+        min_wcspr_out: U256,
+    ) -> OdraResult<()> {
+        let address = self.address(account);
+        self.odra_env.set_caller(address);
+        match from {
+            TokenKind::LONG => self.market.try_flip_long_to_short(amount, min_wcspr_out),
+            TokenKind::SHORT => self.market.try_flip_short_to_long(amount, min_wcspr_out),
+            TokenKind::WCSPR => panic!("Cannot flip WCSPR"),
+        }
+    }
+
     pub fn mint_as_admin(&mut self, token: TokenKind, account: Account, amount: U256) {
         self.odra_env.set_caller(self.address(Account::Admin));
         self.mint(token, account, amount);

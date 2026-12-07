@@ -1,16 +1,6 @@
 // ---------- DOM Element References ----------
 // All DOM elements are initialized and exported for use throughout the application
 const byId = (id) => document.getElementById(id);
-// Connection elements
-export const connectBtn = byId("connect-btn");
-export const disconnectBtn = byId("disconnect-btn");
-export const disconnectSection = byId("disconnect-section");
-export const addressSpan = byId("address");
-export const addressDropdownBtn = byId("address-dropdown-btn");
-export const addressDropdownMenu = byId("address-dropdown-menu");
-export const switchAccountBtn = byId("switch-account-btn");
-// Theme toggle
-export const themeToggle = byId("theme-toggle");
 // Market card
 export const currentPriceSpan = byId("current-price");
 export const marketPausedBadge = byId("market-paused-badge");
@@ -44,6 +34,7 @@ export const sideShortBtn = byId("side-short");
 export const sideHint = byId("side-hint");
 export const modeOpenBtn = byId("mode-open");
 export const modeCloseBtn = byId("mode-close");
+export const modeFlipBtn = byId("mode-flip");
 export const tradeAmountInput = byId("trade-amount");
 export const tradeAvailableBtn = byId("trade-available");
 export const tradeAvailableLabel = byId("trade-available-label");

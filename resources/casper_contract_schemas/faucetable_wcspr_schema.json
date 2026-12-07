@@ -1,6 +1,10 @@
 {
   "casper_contract_schema_version": 1,
   "toolchain": "rustc 1.94.0-nightly (8d670b93d 2025-12-31)",
+  "toolkit": {
+    "name": "Odra",
+    "version": "2.11.0"
+  },
   "authors": [],
   "repository": null,
   "homepage": null,
@@ -300,6 +304,7 @@
       "name": "transfer",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "recipient",
@@ -322,6 +327,7 @@
       "name": "transfer_from",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "owner",
@@ -350,6 +356,7 @@
       "name": "faucet",
       "description": "",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "Unit",
       "is_contract_context": true,
@@ -359,6 +366,7 @@
       "name": "participants",
       "description": "",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": {
         "List": "Key"
@@ -370,6 +378,7 @@
       "name": "add_transfer_manager",
       "description": "Add a new transfer manager (admin only)",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "address",
@@ -386,6 +395,7 @@
       "name": "remove_transfer_manager",
       "description": "Remove a transfer manager (admin only)",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "address",
@@ -400,8 +410,9 @@
     },
     {
       "name": "has_role",
-      "description": "Delegated. See `self.access_control.has_role()` for details.",
+      "description": "Returns true if account has been granted `role`.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [
         {
           "name": "role",
@@ -424,8 +435,9 @@
     },
     {
       "name": "grant_role",
-      "description": "Delegated. See `self.access_control.grant_role()` for details.",
+      "description": "Grants `role` to `address`. If the role has been already granted - nothing happens, otherwise [`RoleGranted`] event is emitted. The caller must have `role`'s admin role.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "role",
@@ -448,8 +460,9 @@
     },
     {
       "name": "revoke_role",
-      "description": "Delegated. See `self.access_control.revoke_role()` for details.",
+      "description": "Grants `role` to `address`. If the role has been already revoked - nothing happens, otherwise [`RoleRevoked`] event is emitted. The caller must have `role`'s admin role.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "role",
@@ -472,8 +485,9 @@
     },
     {
       "name": "get_role_admin",
-      "description": "Delegated. See `self.access_control.get_role_admin()` for details.",
+      "description": "Returns the admin role that controls `role`. The admin role may be changed using [set_admin_role()](AccessControl::set_admin_role).",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [
         {
           "name": "role",
@@ -492,8 +506,9 @@
     },
     {
       "name": "renounce_role",
-      "description": "Delegated. See `self.access_control.renounce_role()` for details.",
+      "description": "The function is used to remove a role from the account that initiated the call. One common way of managing roles is by using [`grant_role()`](Self::grant_role()) and [`revoke_role()`](Self::revoke_role()). The purpose of revokeRole is to provide a mechanism for revoking privileges from an account in case it gets compromised. If the account had previously been granted the role, the function will trigger a `RoleRevoked` event. Note that only `address` is authorized to call this function.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "role",
@@ -516,8 +531,9 @@
     },
     {
       "name": "name",
-      "description": "Delegated. See `self.wcspr.name()` for details.",
+      "description": "Returns the name of the token.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "String",
       "is_contract_context": true,
@@ -525,8 +541,9 @@
     },
     {
       "name": "symbol",
-      "description": "Delegated. See `self.wcspr.symbol()` for details.",
+      "description": "Returns the symbol of the token.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "String",
       "is_contract_context": true,
@@ -534,8 +551,9 @@
     },
     {
       "name": "decimals",
-      "description": "Delegated. See `self.wcspr.decimals()` for details.",
+      "description": "Returns the number of decimals the token uses.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "U8",
       "is_contract_context": true,
@@ -543,8 +561,9 @@
     },
     {
       "name": "total_supply",
-      "description": "Delegated. See `self.wcspr.total_supply()` for details.",
+      "description": "Returns the total supply of the token.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": "U256",
       "is_contract_context": true,
@@ -552,8 +571,9 @@
     },
     {
       "name": "balance_of",
-      "description": "Delegated. See `self.wcspr.balance_of()` for details.",
+      "description": "Returns the balance of the given address.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [
         {
           "name": "address",
@@ -568,8 +588,9 @@
     },
     {
       "name": "allowance",
-      "description": "Delegated. See `self.wcspr.allowance()` for details.",
+      "description": "Returns the amount of tokens the owner has allowed the spender to spend.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [
         {
           "name": "owner",
@@ -590,8 +611,9 @@
     },
     {
       "name": "approve",
-      "description": "Delegated. See `self.wcspr.approve()` for details.",
+      "description": "Approves the spender to spend the given amount of tokens on behalf of the caller.",
       "is_mutable": true,
+      "is_payable": false,
       "arguments": [
         {
           "name": "spender",
@@ -614,6 +636,7 @@
       "name": "contract_name",
       "description": "Delegated. See `self.metadata.contract_name()` for details.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": {
         "Option": "String"
@@ -625,6 +648,7 @@
       "name": "contract_description",
       "description": "Delegated. See `self.metadata.contract_description()` for details.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": {
         "Option": "String"
@@ -636,6 +660,7 @@
       "name": "contract_icon_uri",
       "description": "Delegated. See `self.metadata.contract_icon_uri()` for details.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": {
         "Option": "String"
@@ -647,6 +672,7 @@
       "name": "contract_project_uri",
       "description": "Delegated. See `self.metadata.contract_project_uri()` for details.",
       "is_mutable": false,
+      "is_payable": false,
       "arguments": [],
       "return_ty": {
         "Option": "String"
@@ -730,6 +756,154 @@
         "description": null,
         "ty": "Key",
         "optional": false
+      }
+    ]
+  },
+  "storage": {
+    "kind": "module",
+    "fields": [
+      {
+        "name": "access_control",
+        "index": 1,
+        "kind": "module",
+        "fields": [
+          {
+            "name": "roles",
+            "index": 1,
+            "kind": "mapping",
+            "key": {
+              "Tuple2": [
+                {
+                  "ByteArray": 32
+                },
+                "Key"
+              ]
+            },
+            "value": {
+              "kind": "value",
+              "ty": "Bool"
+            }
+          },
+          {
+            "name": "role_admin",
+            "index": 2,
+            "kind": "mapping",
+            "key": {
+              "ByteArray": 32
+            },
+            "value": {
+              "kind": "value",
+              "ty": {
+                "ByteArray": 32
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "wcspr",
+        "index": 2,
+        "kind": "module",
+        "fields": [
+          {
+            "name": "decimals",
+            "index": 1,
+            "kind": "named_key",
+            "named_key": "decimals",
+            "ty": "U8"
+          },
+          {
+            "name": "symbol",
+            "index": 2,
+            "kind": "named_key",
+            "named_key": "symbol",
+            "ty": "String"
+          },
+          {
+            "name": "name",
+            "index": 3,
+            "kind": "named_key",
+            "named_key": "name",
+            "ty": "String"
+          },
+          {
+            "name": "total_supply",
+            "index": 4,
+            "kind": "named_key",
+            "named_key": "total_supply",
+            "ty": "U256"
+          },
+          {
+            "name": "balances",
+            "index": 5,
+            "kind": "dictionary",
+            "dictionary": "balances",
+            "key": "Key",
+            "key_encoding": "base64",
+            "value": "U256"
+          },
+          {
+            "name": "allowances",
+            "index": 6,
+            "kind": "dictionary",
+            "dictionary": "allowances",
+            "key": {
+              "Tuple2": [
+                "Key",
+                "Key"
+              ]
+            },
+            "key_encoding": "hex_hash",
+            "value": "U256"
+          }
+        ]
+      },
+      {
+        "name": "metadata",
+        "index": 3,
+        "kind": "module",
+        "fields": [
+          {
+            "name": "contract_name",
+            "index": 1,
+            "kind": "module",
+            "fields": []
+          },
+          {
+            "name": "contract_description",
+            "index": 2,
+            "kind": "module",
+            "fields": []
+          },
+          {
+            "name": "contract_icon_uri",
+            "index": 3,
+            "kind": "module",
+            "fields": []
+          },
+          {
+            "name": "contract_project_uri",
+            "index": 4,
+            "kind": "module",
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "fauceted_accounts",
+        "index": 4,
+        "kind": "mapping",
+        "key": "Key",
+        "value": {
+          "kind": "value",
+          "ty": "Bool"
+        }
+      },
+      {
+        "name": "participants",
+        "index": 5,
+        "kind": "list",
+        "item": "Key"
       }
     ]
   }
