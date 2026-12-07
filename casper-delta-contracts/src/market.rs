@@ -367,7 +367,11 @@ impl Market {
         self.collect_fee(&fee);
 
         let mut state = self.get_updated_state();
+        self.assert_side_not_wiped_out(&state, side);
         let new_tokens = state.on_deposit(side, amount);
+        if new_tokens.is_zero() {
+            self.env().revert(MarketError::ZeroTokensMinted);
+        }
         self.set_state(state);
 
         // Mint new tokens to the caller.
@@ -397,6 +401,13 @@ impl Market {
         self.pauseable.require_not_paused();
         // Update the state and get the amount that can be withdrawn.
         let mut state = self.get_updated_state();
+        let supply = match side {
+            Side::Long => state.long_total_supply,
+            Side::Short => state.short_total_supply,
+        };
+        if amount > supply {
+            self.env().revert(MarketError::WithdrawExceedsSupply);
+        }
         let withdraw_amount = state.on_withdraw(side, amount);
         self.set_state(state);
 
@@ -439,6 +450,19 @@ impl Market {
     //     }
     //     self.last_price.set(new);
     // }
+
+    /// Reverts when a side has outstanding tokens but no liquidity behind them.
+    /// A deposit there would be shared with worthless tokens. The matched-exposure
+    /// rebalance never produces this state; the guard protects against legacy state.
+    fn assert_side_not_wiped_out(&self, state: &MarketState, side: Side) {
+        let (liquidity, supply) = match side {
+            Side::Long => (state.long_liquidity, state.long_total_supply),
+            Side::Short => (state.short_liquidity, state.short_total_supply),
+        };
+        if liquidity.is_zero() && !supply.is_zero() {
+            self.env().revert(MarketError::SideWipedOut);
+        }
+    }
 
     fn collect_fee(&mut self, amount: &U256) {
         if amount.is_zero() {
@@ -561,5 +585,8 @@ pub enum MarketError {
     ShortTokenContractNotACallerOnWithdrawal = 8009,
     Misconfigured = 8010,
     PriceFeedError = 8011,
+    ZeroTokensMinted = 8012,
+    SideWipedOut = 8013,
+    WithdrawExceedsSupply = 8014,
     Unauthorized = 8401,
 }

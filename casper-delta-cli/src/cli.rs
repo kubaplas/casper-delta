@@ -1,7 +1,7 @@
 //!
 use std::str::FromStr;
 
-use casper_delta_cli::scenarios::{SetMarketConfig, UpdatePrice, UpgradePositionTokens};
+use casper_delta_cli::scenarios::{SetMarketConfig, UpdatePrice, UpgradeMarket, UpgradePositionTokens};
 use casper_delta_contracts::config::Config;
 use casper_delta_contracts::faucetable_wcspr::{FaucetableWcspr, FaucetableWcsprInitArgs};
 use casper_delta_contracts::wrapped_native::WrappedNativeToken;
@@ -140,6 +140,7 @@ pub fn main() {
         .scenario(UpdatePrice)
         .scenario(SetMarketConfig)
         .scenario(UpgradePositionTokens)
+        .scenario(UpgradeMarket)
         .build()
         .run();
 }

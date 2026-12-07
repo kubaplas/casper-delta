@@ -1,4 +1,5 @@
 use cucumber::{then, when};
+use odra::casper_types::U256;
 
 use crate::common::{
     params::{Account, Amount, Price, TokenKind},
@@ -63,4 +64,65 @@ fn cannot_transfer(
 ) {
     let result = world.try_transfer(token, sender, amount.value(), receiver);
     assert!(result.is_err());
+}
+
+#[when(expr = "{account} closes all {token_kind}")]
+fn withdraw_all(world: &mut CasperShortsWorld, account: Account, token: TokenKind) {
+    let amount = world.balance_of(token, account);
+    match token {
+        TokenKind::LONG => world.withdraw_long(account, amount),
+        TokenKind::SHORT => world.withdraw_short(account, amount),
+        TokenKind::WCSPR => panic!("Cannot withdraw using WCSPR"),
+    }
+}
+
+#[then(expr = "{account} cannot go {token_kind} with {amount} WCSPR")]
+fn cannot_go(world: &mut CasperShortsWorld, account: Account, token: TokenKind, amount: Amount) {
+    let result = world.try_go(account, token, amount.value());
+    assert!(
+        result.is_err(),
+        "Opening a {:?} position should fail",
+        token
+    );
+}
+
+#[when(expr = "Admin mints {amount} {token_kind} to {account}")]
+fn admin_mints(world: &mut CasperShortsWorld, amount: Amount, token: TokenKind, account: Account) {
+    world.mint_as_admin(token, account, amount.value());
+}
+
+#[then(expr = "{token_kind} liquidity is {amount} WCSPR")]
+fn check_liquidity(world: &mut CasperShortsWorld, token: TokenKind, amount: Amount) {
+    let state = world.get_market_state();
+    let liquidity = match token {
+        TokenKind::LONG => state.long_liquidity,
+        TokenKind::SHORT => state.short_liquidity,
+        TokenKind::WCSPR => panic!("WCSPR has no liquidity"),
+    };
+    let diff = liquidity.abs_diff(amount.value());
+    assert!(
+        diff < U256::from(10_000),
+        "{:?} liquidity is {} motes but expected {}",
+        token,
+        liquidity,
+        amount
+    );
+}
+
+#[then("the market is solvent")]
+fn market_is_solvent(world: &mut CasperShortsWorld) {
+    let state = world.get_market_state();
+    let held = world.balance_of(TokenKind::WCSPR, Account::MarketContract);
+    assert!(
+        state.long_liquidity + state.short_liquidity <= held,
+        "Tracked liquidity {} exceeds held WCSPR {}",
+        state.long_liquidity + state.short_liquidity,
+        held
+    );
+}
+
+#[then(expr = "{account} cannot close {amount} {token_kind}")]
+fn cannot_close(world: &mut CasperShortsWorld, account: Account, amount: Amount, token: TokenKind) {
+    let result = world.try_close(account, token, amount.value());
+    assert!(result.is_err(), "Closing {:?} should fail", token);
 }

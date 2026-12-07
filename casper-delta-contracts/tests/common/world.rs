@@ -193,6 +193,37 @@ impl CasperShortsWorld {
         self.market.deposit_long(amount);
     }
 
+    pub fn try_go(&mut self, account: Account, token: TokenKind, amount: U256) -> OdraResult<()> {
+        let address = self.address(account);
+        self.odra_env.set_caller(address);
+        self.wcspr_token.approve(&self.market.address(), &amount);
+        match token {
+            TokenKind::LONG => self.market.try_deposit_long(amount),
+            TokenKind::SHORT => self.market.try_deposit_short(amount),
+            TokenKind::WCSPR => panic!("Cannot open a WCSPR position"),
+        }
+    }
+
+    pub fn try_close(
+        &mut self,
+        account: Account,
+        token: TokenKind,
+        amount: U256,
+    ) -> OdraResult<()> {
+        let address = self.address(account);
+        self.odra_env.set_caller(address);
+        match token {
+            TokenKind::LONG => self.market.try_withdraw_long(amount),
+            TokenKind::SHORT => self.market.try_withdraw_short(amount),
+            TokenKind::WCSPR => panic!("Cannot close a WCSPR position"),
+        }
+    }
+
+    pub fn mint_as_admin(&mut self, token: TokenKind, account: Account, amount: U256) {
+        self.odra_env.set_caller(self.address(Account::Admin));
+        self.mint(token, account, amount);
+    }
+
     pub fn go_short(&mut self, account: Account, amount: U256) {
         let address = self.address(account);
         self.odra_env.set_caller(address);

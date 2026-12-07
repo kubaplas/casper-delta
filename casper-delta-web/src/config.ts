@@ -87,6 +87,9 @@ export function getErrorDescription(code: number): string {
         8009: "Short token contract not a caller on withdrawal",
         8010: "System misconfigured",
         8011: "The price feed is out of date, so trading is paused until it updates",
+        8012: "The amount is too small to mint any position tokens",
+        8013: "This side has no liquidity behind its tokens, so deposits are disabled",
+        8014: "The amount exceeds the side's total token supply",
         8401: "Unauthorized operation",
 
         // Position token errors

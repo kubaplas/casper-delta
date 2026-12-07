@@ -65,33 +65,38 @@ In addition:
 Whenever new price $Price_{i+1}$ is received the system updates the $State$,
 by rebalancing the liquidity between long and short positions.
 
-If the new price is lower then the previous price, first the short position
-is reduced and then the long position is increased with the same amount.
-And vice versa for the price increase.
+If the new price is higher than the previous price, the short position loses
+liquidity and the long position gains the same amount. And vice versa for a
+price decrease.
+
+Only the __matched exposure__ $M = min(L_{Long}, L_{Short})$ is at stake. The
+smaller side has 1x exposure to the price move and the larger side has $M / L$
+exposure. A side without token holders has no counterparty, so nothing moves.
+This keeps the total liquidity constant and prevents a tiny position on a nearly
+empty side from capturing the whole other side.
 
 Then the system updates the total supply of the long or short token.
 
 ## Price goes up
 
 Short position is losing liquidity and it is transferred to the long position.
-The formula is intended to cap the adjustment to the total available liquidity,
-using the `min` function. 
+The move is capped at 100% of the matched exposure. 
 
-$\Delta L_{Short}(i + 1) = L_{Short}(i) \times min(1, \frac{P(i+1)}{P(i)} - 1)$
+$\Delta L(i + 1) = M(i) \times min(1, \frac{P(i+1)}{P(i)} - 1)$
 
-$L_{Short}(i+1) = L_{Short}(i) - \Delta L_{Short}$
+$L_{Short}(i+1) = L_{Short}(i) - \Delta L$
 
-$L_{Long}(i+1) = L_{Long}(i) + \Delta L_{Short}$
+$L_{Long}(i+1) = L_{Long}(i) + \Delta L$
 
 ## Price goes down
 
 Long position is losing liquidity and it is transferred to the short position.
 
-$\Delta L_{Long}(i + 1) = L_{Long}(i) \times min(1, 1 - \frac{P(i)}{P(i+1)})$
+$\Delta L(i + 1) = M(i) \times (1 - \frac{P(i+1)}{P(i)})$
 
-$L_{Short}(i+1) = L_{Short}(i) + \Delta L_{Long}$
+$L_{Short}(i+1) = L_{Short}(i) + \Delta L$
 
-$L_{Long}(i+1) = L_{Long}(i) - \Delta L_{Long}$
+$L_{Long}(i+1) = L_{Long}(i) - \Delta L$
 
 ## Token deposit
 
@@ -112,7 +117,7 @@ new amount of the position and the new total supply of the token.
 
 $T(i+1) = T(i) - W$
 
-$\Delta L(i+1) = L(i) \times (1 - \frac{T(i)}{T(i+1)})$
+$\Delta L(i+1) = L(i) \times \frac{W}{T(i)}$
 
 $L(i+1) = L(i) - \Delta L$
 
@@ -130,11 +135,11 @@ $L_{Long}(i) = 200 \text { CSPR}$
 
 Then:
 
-$\Delta L_{Short}(i+1) = 100 \times min(1, \frac{0.03}{0.01} - 1) = 100 \times 1 = 100 \text{ CSPR}$ 
+$\Delta L(i+1) = min(200, 100) \times min(1, \frac{0.03}{0.01} - 1) = 100 \times 1 = 100 \text{ CSPR}$, less the one mote the short side keeps
 
-$L_{Short}(i+1) = 100 - 100 = 0 \text{ CSPR}$
+$L_{Short}(i+1) = 1 \text{ mote}$
 
-$L_{Long}(i+1) = 200 + 100 = 300 \text{ CSPR}$
+$L_{Long}(i+1) = 300 \text{ CSPR} - 1 \text{ mote}$
 
 ## Example 2: Price goes up by less then 100%
 
@@ -150,7 +155,7 @@ $L_{Long}(i) = 200 \text { CSPR}$
 
 Then:
 
-$\Delta L_{Short}(i+1) = 100 \times min(1, \frac{0.014}{0.01} - 1) = 100 \times 0.4 = 40 \text { CSPR}$
+$\Delta L(i+1) = min(200, 100) \times min(1, \frac{0.014}{0.01} - 1) = 100 \times 0.4 = 40 \text { CSPR}$
 
 $L_{Short}(i+1) = 100 - 40 = 60 \text { CSPR}$
 
@@ -170,11 +175,11 @@ $L_{Long}(i) = 200 \text { CSPR}$
 
 Then:
 
-$\Delta L_{Long}(i+1) = 200 \times min(1, 1 - \frac{0.015}{0.02}) = 200 \times 0.25 = 50 \text{ CSPR}$ 
+$\Delta L(i+1) = min(200, 100) \times (1 - \frac{0.015}{0.02}) = 100 \times 0.25 = 25 \text{ CSPR}$
 
-$L_{Short}(i+1) = 100 + 50 = 150 \text{ CSPR}$
+$L_{Short}(i+1) = 100 + 25 = 125 \text{ CSPR}$
 
-$L_{Long}(i+1) = 200 - 50 = 150 \text{ CSPR}$
+$L_{Long}(i+1) = 200 - 25 = 175 \text{ CSPR}$
 
 ## Example 4: Liquidity deposit
 
